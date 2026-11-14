@@ -121,7 +121,11 @@ Installer ne met à jour que vers plus haut.
   `Unblock-File` n'y change rien ; les README donnent `Set-ExecutionPolicy Bypass -Scope Process`. **Smart App Control
   activé : le paquet s'installe mais WinQEMU ne démarre pas** (certificat auto-signé, hors du programme de racines de
   Microsoft). Seule issue de notre côté : une signature reconnue (Store, SignPath, OV). QEMU de weilnetz risque le même
-  sort (`.exe` signés par un certificat expiré en 2023, DLL non signées), pas encore vérifié.
+  sort (`.exe` signés par un certificat expiré en 2023, DLL non signées). **Vérifié dans Windows Sandbox (15/11/2026), qui
+  applique Smart App Control** : WinQEMU 2026.1.6 du Store s'installe avec sa licence, `winqemu` répond, la bibliothèque est
+  lue ; mais `qemu-system --version` et `qemu-img --version` sortent en `0xC0E90002` (journal CodeIntegrity 3077 : chargement
+  de `libgnutls-30.dll` refusé, « Enterprise signing level »). **Avec Smart App Control actif, QEMU de weilnetz ne tourne
+  pas** ; WinQEMU dit alors seulement « ne trouve pas QEMU » (à rendre explicite : reconnaître ce code de sortie).
 - **Microsoft Store : le seul canal**, produit `9NTWD738Z396`, publié (2026.1.4 au 09/11/2026 ; choix de l'utilisateur,
   plutôt que SignPath : éditeur affiché troposteff, mises à jour par le Store). `packaging/store/` (fiche FR/EN, notes de
   certification, étapes), `PRIVACY.md` (exigée par la capacité micro). Captures de la fiche : `docs/images/summary-*`,
@@ -131,7 +135,11 @@ Installer ne met à jour que vers plus haut.
     `CN=EA8415CD-…`) et, avec un compte Entra administrateur, `9NTWD738Z396_License.xml`. Vérifié dans Windows Sandbox :
     **sans licence, le paquet s'installe mais ne démarre pas** (« Impossible d'ouvrir cette application », `0x87E10BC6`) ;
     avec `Add-AppxProvisionedPackage -LicensePath`, WinQEMU démarre (le sandbox n'a pas le Store : un PC qui l'a obtiendrait
-    peut-être la licence en ligne, comme le dit NanaZip ; non vérifié). Revérifié pour la release GitHub 2026.1.5
+    peut-être la licence en ligne, comme le dit NanaZip ; non vérifié). **Le Sandbox ne lance que du code signé par une
+    autorité reconnue par Microsoft** (vu le 14/11/2026 pour la 2026.1.6) : le paquet construit pour le Store, non signé, et le
+    même signé par un certificat de test portant l'éditeur du Store (approuvé dans `TrustedPeople`) sont tous deux bloqués
+    (« Une stratégie de contrôle d'application a bloqué ce fichier »). Le paquet du Store ne s'essaie donc dans le Sandbox
+    qu'une fois signé par le Store, après publication. Revérifié pour la release GitHub 2026.1.5
     (12/11/2026, sandbox **réseau coupé**, `.wsb` avec le dossier de la release monté en lecture seule et un script en
     `LogonCommand`, qui tourne élevé) : paquet provisionné avec sa licence, signature `Store`, WinQEMU démarre sur
     « Préparer ce PC », `winqemu help` répond (code 0). L'App Developer Agreement (8.11) ne dit rien de la
