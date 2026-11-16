@@ -73,6 +73,11 @@ namespace WinQEMU.Core.Qemu
                 TryKill(process);
                 throw;
             }
+            // The process has exited, but its redirected output may not all have been read yet: the release check saw
+            // "qemu-img info" succeed with an empty standard output (JsonReaderException), the same commit having passed
+            // the run before. WaitForExit() without a timeout returns only once the asynchronous readers have reached
+            // the end of both streams; the process being gone, it does not block for long.
+            process.WaitForExit();
 
             return new ProcessResult(process.ExitCode, stdout.ToString(), stderr.ToString());
         }
