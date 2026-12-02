@@ -36,6 +36,63 @@ namespace WinQEMU
         {
             InitializeComponent();
             UnhandledException += OnUnhandledException;
+            // Past saving (an exception on a thread of the pool, or one a native callback let through): the process ends,
+            // but it no longer ends without a trace.
+            AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+            {
+                if (e.ExceptionObject is Exception exception)
+                    WriteCrashLog("Fatal", exception);
+            };
+            // A task nobody awaited (a "_ = …Async()") failed: harmless to the process, but otherwise silent.
+            System.Threading.Tasks.TaskScheduler.UnobservedTaskException += (_, e) =>
+            {
+                WriteCrashLog("Unobserved", e.Exception);
+                e.SetObserved();
+            };
+        }
+
+        /// <summary>
+        /// An exception caught where nothing else could handle it (a native callback: NativeCallback): written to crash.log
+        /// and shown in the error bar, from any thread.
+        /// </summary>
+        public static void Report(Exception exception)
+        {
+            WriteCrashLog("Caught", exception);
+            var window = _window;
+            window?.DispatcherQueue.TryEnqueue(() =>
+            {
+                try
+                {
+                    window.ReportUnhandled(exception);
+                }
+                catch (Exception)
+                {
+                    // The window is what failed: nothing more to do than stay alive.
+                }
+            });
+        }
+
+        private static readonly object CrashLogLock = new();
+
+        private static void WriteCrashLog(string kind, Exception exception)
+        {
+            try
+            {
+                var folder = WinQEMU.Core.Services.AppSettings.SettingsDirectory;
+                Directory.CreateDirectory(folder);
+                var log = System.IO.Path.Combine(folder, "crash.log");
+                lock (CrashLogLock)
+                {
+                    // Kept small: the last ones are what matters.
+                    if (File.Exists(log) && new FileInfo(log).Length > 512 * 1024)
+                        File.Delete(log);
+                    File.AppendAllText(log, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {kind}: {exception}{Environment.NewLine}{Environment.NewLine}");
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // Nowhere to write it.
+            }
         }
 
         /// <summary>
@@ -47,20 +104,7 @@ namespace WinQEMU
         private void OnUnhandledException(object sender, Microsoft.UI.Xaml.UnhandledExceptionEventArgs e)
         {
             e.Handled = true;
-            try
-            {
-                var folder = WinQEMU.Core.Services.AppSettings.SettingsDirectory;
-                Directory.CreateDirectory(folder);
-                var log = System.IO.Path.Combine(folder, "crash.log");
-                // Kept small: the last ones are what matters.
-                if (File.Exists(log) && new FileInfo(log).Length > 512 * 1024)
-                    File.Delete(log);
-                File.AppendAllText(log, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {e.Exception}{Environment.NewLine}{Environment.NewLine}");
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                // Nowhere to write it: still shown below.
-            }
+            WriteCrashLog("Unhandled", e.Exception);
             try
             {
                 _window?.ReportUnhandled(e.Exception);

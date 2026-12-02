@@ -71,7 +71,15 @@ namespace WinQEMU.Core.Interop
                         _consoles.TryRemove(processId, out _);
                         continue;
                     }
-                    Check(entry);
+                    // A thread of its own: what escaped it would end WinQEMU, and every QEMU with it.
+                    try
+                    {
+                        Check(entry);
+                    }
+                    catch (Exception ex)
+                    {
+                        Report(entry, ex);
+                    }
                 }
                 Thread.Sleep(1000);
             }
@@ -109,11 +117,27 @@ namespace WinQEMU.Core.Interop
                     if (Ask?.Invoke(entry.Name, () => StillStuck(entry.Handle)) == true && !Answers(entry.Handle, 500))
                         entry.PowerOff();
                 }
+                catch (Exception ex)
+                {
+                    Report(entry, ex);
+                }
                 finally
                 {
                     entry.Asking = false;
                 }
             }) { IsBackground = true, Name = "WinQEMU hung console question" }.Start();
+        }
+
+        private static void Report(Entry entry, Exception exception)
+        {
+            try
+            {
+                entry.Log?.Invoke($"Console watch: {exception.GetType().Name}: {exception.Message}");
+            }
+            catch (Exception)
+            {
+                // The log is what failed: the watch goes on.
+            }
         }
 
         /// <summary>

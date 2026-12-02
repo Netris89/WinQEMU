@@ -34,7 +34,7 @@ namespace WinQEMU
         {
             _window = window;
             // Kept in a field: the delegate must outlive the subclass, or the next message calls freed code.
-            _proc = (hWnd, message, wParam, lParam, id, data) =>
+            _proc = (hWnd, message, wParam, lParam, id, data) => NativeCallback.Guard(() =>
             {
                 if (message == WmQueryEndSession && mustStop())
                 {
@@ -45,7 +45,7 @@ namespace WinQEMU
                 if (message == WmEndSession)
                     ended(wParam != IntPtr.Zero);
                 return DefSubclassProc(hWnd, message, wParam, lParam);
-            };
+            }, () => DefSubclassProc(hWnd, message, wParam, lParam));
             _installed = SetWindowSubclass(window, _proc, _id, IntPtr.Zero);
         }
 

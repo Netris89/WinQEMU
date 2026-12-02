@@ -124,7 +124,10 @@ namespace WinQEMU
             InfoTitle = string.Empty
         };
 
-        private static IntPtr Dispatch(IntPtr hWnd, uint message, IntPtr wParam, IntPtr lParam)
+        private static IntPtr Dispatch(IntPtr hWnd, uint message, IntPtr wParam, IntPtr lParam) => NativeCallback.Guard(
+            () => Process(hWnd, message, wParam, lParam), () => DefWindowProc(hWnd, message, wParam, lParam));
+
+        private static IntPtr Process(IntPtr hWnd, uint message, IntPtr wParam, IntPtr lParam)
         {
             var tray = s_instance;
             if (tray is not null && hWnd == tray._window)

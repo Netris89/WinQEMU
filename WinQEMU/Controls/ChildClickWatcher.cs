@@ -28,7 +28,7 @@ namespace WinQEMU.Controls
         {
             _window = window;
             // Kept in a field: the delegate must outlive the subclass, or the next message calls freed code.
-            _proc = (hWnd, message, wParam, lParam, id, data) =>
+            _proc = (hWnd, message, wParam, lParam, id, data) => NativeCallback.Guard(() =>
             {
                 if (message == WmParentNotify
                     && (int)(wParam.ToInt64() & 0xFFFF) is WmLButtonDown or WmRButtonDown or WmMButtonDown or WmXButtonDown)
@@ -37,7 +37,7 @@ namespace WinQEMU.Controls
                     clicked((short)(point & 0xFFFF), (short)((point >> 16) & 0xFFFF));
                 }
                 return DefSubclassProc(hWnd, message, wParam, lParam);
-            };
+            }, () => DefSubclassProc(hWnd, message, wParam, lParam));
             _installed = SetWindowSubclass(window, _proc, _id, IntPtr.Zero);
         }
 

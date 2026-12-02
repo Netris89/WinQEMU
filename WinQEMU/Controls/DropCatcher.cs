@@ -80,8 +80,9 @@ namespace WinQEMU.Controls
                 DestroyWindow(_handle);
         }
 
-        private static IntPtr Dispatch(IntPtr hWnd, uint message, IntPtr wParam, IntPtr lParam) =>
-            message == WmMouseActivate ? MaNoActivate : DefWindowProc(hWnd, message, wParam, lParam);
+        private static IntPtr Dispatch(IntPtr hWnd, uint message, IntPtr wParam, IntPtr lParam) => NativeCallback.Guard(
+            () => message == WmMouseActivate ? MaNoActivate : DefWindowProc(hWnd, message, wParam, lParam),
+            () => DefWindowProc(hWnd, message, wParam, lParam));
 
         private delegate IntPtr WndProc(IntPtr hWnd, uint message, IntPtr wParam, IntPtr lParam);
 

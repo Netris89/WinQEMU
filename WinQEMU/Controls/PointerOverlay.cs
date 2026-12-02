@@ -125,10 +125,11 @@ namespace WinQEMU.Controls
 
         private static readonly System.Collections.Generic.Dictionary<IntPtr, PointerOverlay> Instances = new();
 
-        private static IntPtr Dispatch(IntPtr hWnd, uint message, IntPtr wParam, IntPtr lParam) =>
-            Instances.TryGetValue(hWnd, out var overlay) && overlay.Process(message, wParam, lParam) is { } result
+        private static IntPtr Dispatch(IntPtr hWnd, uint message, IntPtr wParam, IntPtr lParam) => NativeCallback.Guard(
+            () => Instances.TryGetValue(hWnd, out var overlay) && overlay.Process(message, wParam, lParam) is { } result
                 ? result
-                : DefWindowProc(hWnd, message, wParam, lParam);
+                : DefWindowProc(hWnd, message, wParam, lParam),
+            () => DefWindowProc(hWnd, message, wParam, lParam));
 
         private IntPtr? Process(uint message, IntPtr wParam, IntPtr lParam)
         {

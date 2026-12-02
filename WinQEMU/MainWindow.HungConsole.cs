@@ -104,7 +104,7 @@ namespace WinQEMU
 
                     var lastCheck = 0;
                     // Kept in a local for the whole call: the dialog calls it until it returns.
-                    Callback callback = (hwnd, notification, wParam, _, _) =>
+                    Callback callback = (hwnd, notification, wParam, _, _) => NativeCallback.Guard(() =>
                     {
                         if (notification == TdnCreated)
                         {
@@ -120,7 +120,7 @@ namespace WinQEMU
                                 SendMessageW(hwnd, TdmClickButton, new IntPtr(WaitButton), IntPtr.Zero);
                         }
                         return 0;
-                    };
+                    }, 0);
 
                     var config = new Config
                     {

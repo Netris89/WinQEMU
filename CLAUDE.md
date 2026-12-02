@@ -1565,6 +1565,14 @@ Chacun a coûté du temps ; les commentaires du code donnent le détail.
   **Vérifié (02/12/2026)** par une exception provoquée dans un gestionnaire de clic (code temporaire, jamais commité),
   levée aussitôt puis après un `await` : WinQEMU reste ouvert, les deux dans `crash.log`, « Échec de l'opération » et le
   message dans la barre. Ne couvre pas une exception levée sur un fil du pool sans retour au fil de l'interface.
+  **Rappels natifs gardés** (`NativeCallback.Guard`) : une exception qui sort d'une procédure de fenêtre, d'une sous-classe
+  ou du rappel d'un TaskDialog traverse du code natif et termine le processus sans passer par ce gestionnaire (mesuré :
+  exception provoquée sur `WM_QUERYENDSESSION`, WinQEMU mort, « .NET Runtime » 1026). Tous le sont (console cliquée,
+  couche du pointeur, fenêtre de dépôt, zone de notification, arrêt de Windows, console figée) : exception signalée
+  (`App.Report` : `crash.log` et barre), réponse par défaut à Windows ; vérifié, WinQEMU reste ouvert. Les fils de la
+  surveillance des consoles figées écrivent l'erreur au journal de la machine au lieu de mourir. Ce qui ne se rattrape pas
+  laisse au moins une trace : `crash.log` reçoit aussi « Fatal » (`AppDomain.UnhandledException`) et « Unobserved » (tâche
+  lancée sans attente qui a échoué, jusque-là silencieuse).
 - **Un seul ContentDialog à la fois** (`MainWindow.ShowDialogAsync`, seul endroit qui en affiche) : WinUI lève une
   `COMException` au second. Un résultat affiché après une longue attente (outils invités, copie, mot de passe de la
   machine suivante d'un dossier) rencontrait le dialogue ouvert entre-temps, et la console revenait par-dessus. Chacun
