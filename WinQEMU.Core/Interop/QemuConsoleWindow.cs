@@ -308,6 +308,23 @@ namespace WinQEMU.Core.Interop
                 NativeMethods.SwpNoActivate | NativeMethods.SwpShowWindow | NativeMethods.SwpAsyncWindowPos);
         }
 
+        /// <summary>Sizes the window without moving or showing it: a console hidden or parked.</summary>
+        /// <remarks>
+        /// SDL hands its window's size to the guest as its preferred mode, hidden or not. A console embedded while the
+        /// summary was shown kept the size it had when its frame was removed (QEMU's 640 x 480 window and its frame:
+        /// 668 x 559), and a Fedora with Xfce, which takes the preferred mode once, at login, kept that.
+        /// </remarks>
+        public void Resize(int width, int height)
+        {
+            if (!IsAlive)
+                return;
+
+            NativeMethods.SetWindowPos(
+                Handle, IntPtr.Zero, 0, 0, Math.Max(1, width), Math.Max(1, height),
+                NativeMethods.SwpNoMove | NativeMethods.SwpNoZOrder | NativeMethods.SwpNoActivate
+                | NativeMethods.SwpAsyncWindowPos);
+        }
+
         /// <summary>
         /// Restricts what is shown of the window to a rectangle in its own coordinates, or shows all of
         /// it when <paramref name="visible"/> is null.

@@ -49,6 +49,17 @@ namespace WinQEMU
             ConsoleHost.HasAbsolutePointer = () => _viewModel.SelectedVm?.EnableUsbTablet ?? true;
             InitializeHangWatch();
             ConsoleHost.PreferredSizeChanged += _viewModel.RequestGuestResolution;
+            // The summary and the console view share one place; the console panel is that place less the console's bar.
+            ConsoleHost.HiddenPanelSize = () =>
+            {
+                if (SummaryView.Visibility != Visibility.Visible || SummaryView.XamlRoot is not { } root
+                    || SummaryView.ActualWidth <= 0)
+                    return null;
+                var scale = root.RasterizationScale;
+                var height = SummaryView.ActualHeight - ConsoleBar.Height - ConsoleView.RowSpacing;
+                return height <= 0 ? null : ((int)Math.Round(SummaryView.ActualWidth * scale), (int)Math.Round(height * scale));
+            };
+            SummaryView.SizeChanged += (_, _) => ConsoleHost.FitHiddenConsoles();
 
             // Keep the newest QEMU output in view without stealing focus.
             _viewModel.LogUpdated += OnLogUpdated;

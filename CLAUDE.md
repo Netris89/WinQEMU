@@ -919,6 +919,13 @@ Fedora) : image 1966 × 1524 et fichier (`FileDrop`) du même PNG, menu volant a
   (intégrée, puis garée ; `AttachAsync` attend une adoption en cours). Aucune fenêtre QEMU visible vérifié toutes les
   0,5 s. **Piège** : la première console affichée pouvait sortir du garage sans que `WS_CLIPSIBLINGS` soit posé sur le
   pont XAML (seul le chemin « trouver et intégrer » le faisait) : console noire, XAML peint par-dessus.
+  **Taille d'une console cachée** (`VmConsoleHost.FitHidden`, 02/12/2026) : SDL donne la taille de sa fenêtre à l'invité
+  comme mode préféré, cachée ou non. Une machine démarrée pendant que le Résumé est affiché gardait la taille de sa
+  fenêtre une fois le cadre retiré (640 x 480 et son cadre : 668 x 559), et Fedora Xfce, qui ne prend ce mode qu'à
+  l'ouverture de session, restait en 668 x 559. En « Ajuster », une console garée ou cachée reçoit la taille qu'aurait son
+  panneau : celle du Résumé, qui occupe la même place, moins la barre de la console (`HiddenPanelSize`), et la suit quand
+  le Résumé change de taille. Vérifié : Fedora test démarrée depuis le Résumé, invité en 1966 x 1524, la taille du
+  panneau, image non mise à l'échelle dans la console.
 - **Fermer avec des machines en marche** : « Laisser en arrière-plan » (par défaut), « Arrêter et quitter » (ACPI pour
   toutes, progression, « Éteindre maintenant » pour celles qui ne répondent pas), « Annuler ». En arrière-plan la
   fenêtre est seulement cachée (`AppWindow.Hide`) : les consoles restent ses enfants, rien à retrouver au retour.

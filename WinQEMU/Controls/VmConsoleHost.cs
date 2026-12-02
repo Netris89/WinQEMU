@@ -259,6 +259,7 @@ namespace WinQEMU.Controls
                 {
                     _parked[processId] = console;
                     Watch(console, processId);
+                    FitHidden(console);
                 }
                 else
                     Log?.Invoke($"Console: the window of QEMU process {processId} could not be parked.");
@@ -416,9 +417,36 @@ namespace WinQEMU.Controls
             else
             {
                 Suspend();
+                if (!IsOnScreen)
+                    FitHidden(console);
             }
 
             return true;
+        }
+
+        /// <summary>
+        /// The console panel's size, in physical pixels, while the console view is not shown (the summary is): given by
+        /// the shell, null when it cannot tell.
+        /// </summary>
+        public Func<(int Width, int Height)?>? HiddenPanelSize { get; set; }
+
+        /// <summary>
+        /// Gives a console that is not on screen the size it would have in "Ajuster": the guest's preferred mode (see
+        /// QemuConsoleWindow.Resize). A machine started from the summary otherwise booted to 668 x 559.
+        /// </summary>
+        private void FitHidden(QemuConsoleWindow console)
+        {
+            if (_scaleMode == ConsoleScaleMode.Fit && HiddenPanelSize?.Invoke() is { } size)
+                console.Resize(size.Width, size.Height);
+        }
+
+        /// <summary>The summary changed size: the consoles not on screen follow it.</summary>
+        public void FitHiddenConsoles()
+        {
+            foreach (var parked in _parked.Values)
+                FitHidden(parked);
+            if (_console is not null && _suspended && !IsOnScreen)
+                FitHidden(_console);
         }
 
         /// <summary>
