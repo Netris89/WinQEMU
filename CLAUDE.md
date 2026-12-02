@@ -839,8 +839,10 @@ get-default` y répondait pourtant `graphical.target`). Absents : lien dans la b
   perdait sur le bureau (où ses lettres sélectionnent des icônes), et WinQEMU attendait 10 min sans laisser relancer le
   bouton. Lien **Retaper la commande** dans la barre de la console tant qu'on attend (`RetypeGuestToolsCommandAsync`),
   les 10 min comptées depuis la dernière saisie. Vérifié par l'utilisateur (02/12/2026) : commande partie sur le bureau,
-  lien affiché, retapée dans le terminal, mot de passe de sudo, agent libéré, bandeau retiré. Non vérifié : un invité réellement installé à la main, sans agent du tout, ou
-  de la famille Red Hat (liste d'autorisation, de mémoire).
+  lien affiché, retapée dans le terminal, mot de passe de sudo, agent libéré, bandeau retiré. **Sans agent du tout, vérifié par l'utilisateur (02/12/2026)** : `qemu-guest-agent` retiré de Fedora
+  test (qui, sans agent, ignore le bouton d'alimentation : `poweroff`), commande tapée dans le terminal Xfce, sudo, agent
+  réinstallé par `dnf` et actif, module SELinux en place, écriture dans `/home` permise. Non vérifié : un invité
+  réellement installé à la main, ou de la famille Red Hat (liste d'autorisation, de mémoire).
 - **Bureau détecté dossier par dossier** : `ls xsessions/*.desktop wayland-sessions/*.desktop` échouait dès qu'un des
   deux dossiers manquait (X11 seul sous Xfce, Wayland seul sous Ubuntu) et l'invité passait pour « sans bureau » : sans
   `spice-vdagent`, il aurait été dit complet à tort.
