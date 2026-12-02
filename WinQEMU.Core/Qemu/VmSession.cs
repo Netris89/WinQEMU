@@ -1150,6 +1150,11 @@ namespace WinQEMU.Core.Qemu
             // blurred. This SDL hint makes the window per-monitor aware (measured: awareness 2), in step
             // with the shell, which already sizes it in physical pixels.
             startInfo.Environment["SDL_WINDOWS_DPI_AWARENESS"] = "permonitorv2";
+            // SDL's default renderer here is Direct3D 9, and an embedded console drawn by it stayed black for good once the
+            // session had moved to Remote Desktop (or back): the guest ran, screendump showed it, the window kept its place
+            // and size, and no resize brought the image back. The same window embedded with Direct3D 11, OpenGL or the
+            // software renderer drew again after the switch. SDL falls back on its usual list if Direct3D 11 is missing.
+            startInfo.Environment["SDL_RENDER_DRIVER"] = "direct3d11";
 
             foreach (var argument in arguments)
                 startInfo.ArgumentList.Add(argument);

@@ -1709,12 +1709,15 @@ Chacun a coûté du temps ; les commentaires du code donnent le détail.
   fenêtre SDL est *DPI-unaware* (mesuré : niveau 0) et devient l'enfant d'une app *per-monitor* (niveau 2) :
   à 150 %, le pointeur de l'invité tombait à une largeur de flèche du curseur affiché, et l'image était
   dessinée aux 2/3 puis réagrandie (floue en « Taille réelle »).
-- **Console noire après un passage de la session en RDP — non corrigé** (vu le 02/12/2026) : Ubuntu démarrée sur l'écran
-  du PC, session reprise par RDP. La fenêtre de QEMU reste à sa place et à la bonne taille, l'invité suit la taille et
-  `screendump` montre son bureau, mais la console est noire, aussi après le retour sur l'écran du PC ; redimensionner n'y
-  change rien. Un QEMU démarré dans la session RDP s'y affiche normalement. Piste non vérifiée : le rendu Direct3D de SDL
-  perd son périphérique au changement d'affichage de la session, et QEMU ne recrée pas son rendu. Contournement :
-  redémarrer la machine.
+- **QEMU lancé avec `SDL_RENDER_DRIVER=direct3d11`** (`VmSession.StartProcess`, 02/12/2026). Le rendu par défaut de SDL
+  ici est Direct3D 9 (`D3D9.DLL` chargé) : une console intégrée restait **noire pour de bon** une fois la session passée
+  en RDP (ou revenue sur l'écran du PC), alors que l'invité tournait, que `screendump` montrait son bureau et que la
+  fenêtre gardait place et taille ; ni redimensionnement ni couche du pointeur cachée n'y changeaient rien. Mesuré avec
+  quatre QEMU sans disque, un par moteur, réinitialisés par QMP après l'aller-retour de session : au premier niveau, tous
+  se redessinent ; intégrés comme la console (enfants d'une fenêtre d'un autre processus), Direct3D 11, OpenGL et le rendu
+  logiciel se redessinent. SDL revient à sa liste habituelle si Direct3D 11 manque. Vérifié en Direct3D 11 : Ubuntu
+  démarrée sur l'écran du PC, aller-retour RDP par l'utilisateur, image toujours là ; trou de la barre du plein écran et
+  rognage en « Taille réelle » respectés (région de la fenêtre).
 - **L'invité suit la taille de la fenêtre** : SDL transmet sa taille comme mode préféré (`set_ui_info`), et
   un invité virtio-gpu l'adopte (Ubuntu : fenêtre 1898×1144 → invité 1898×1144). Avant le correctif DPI,
   cette taille arrivait divisée par 1,5. **SDL garde lui-même les proportions** (bandes noires dans sa
