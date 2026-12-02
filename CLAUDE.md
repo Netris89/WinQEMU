@@ -828,9 +828,13 @@ get-default` y répondait pourtant `graphical.target`). Absents : lien dans la b
   Vérifié dans l'app (12/11/2026) sur openSUSE DE et Fedora test remis dans l'état d'un invité installé à la main (module
   SELinux et surcharge retirés), commande tapée dans une console texte en root : openSUSE détecté « guest-exec is
   blocked », agent libéré (la suite a échoué sur `spice-vdagent`, absent du dépôt DVD de cette machine, sans rapport) ;
-  Fedora détecté « SELinux confines the agent », « installed » 12 s après la saisie. Non vérifié : sudo demandant un mot
-  de passe dans un terminal de bureau, un invité réellement installé à la main, sans agent du tout, ou de la famille Red
-  Hat (liste d'autorisation, de mémoire).
+  Fedora détecté « SELinux confines the agent », « installed » 12 s après la saisie. **sudo dans un terminal de bureau
+  vérifié par l'utilisateur (02/12/2026)** : Fedora test rebridée (module retiré), commande tapée dans le terminal Xfce de
+  `wqtest`, mot de passe demandé et tapé, paquets déjà là, module remis, agent libre (écriture dans `/home` permise),
+  bandeau retiré. **Piège** : la commande part dès le dialogue validé, là où est le focus ; terminal pas encore ouvert,
+  elle se perd sur le bureau, et WinQEMU attend 10 min sans laisser relancer le bouton (rattrapé ici par « Taper le
+  presse-papiers » de la même commande). Non vérifié : un invité réellement installé à la main, sans agent du tout, ou
+  de la famille Red Hat (liste d'autorisation, de mémoire).
 - **Bureau détecté dossier par dossier** : `ls xsessions/*.desktop wayland-sessions/*.desktop` échouait dès qu'un des
   deux dossiers manquait (X11 seul sous Xfce, Wayland seul sous Ubuntu) et l'invité passait pour « sans bureau » : sans
   `spice-vdagent`, il aurait été dit complet à tort.
