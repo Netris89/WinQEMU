@@ -154,11 +154,33 @@ namespace WinQEMU.Core.Services
                 : throw new DiskPasswordException(EncryptionText.ImageLocked, isWrongPassword: false);
         }
 
-        /// <summary><see cref="ImagesFor"/>, asking for the password first when it is needed.</summary>
+        /// <summary>
+        /// <see cref="ImagesFor"/>, asking for the password first when it is needed; for a stopped machine, its overlays'
+        /// headers made to name the bases its descriptor records first (<see cref="RepairBackingNamesAsync"/>).
+        /// </summary>
         public async Task<QemuImgService> ImagesForAsync(VmConfig config, CancellationToken cancellationToken = default)
         {
             await UnlockAsync(config, interactive: true, cancellationToken);
-            return ImagesFor(config);
+            var images = ImagesFor(config);
+            await RepairBackingNamesAsync(config, images, cancellationToken);
+            return images;
+        }
+
+        /// <summary>
+        /// Before qemu-img follows a stopped machine's chains (merge, revert, convert, clone, export, encryption): a copied
+        /// library never started since still had overlays naming the original's images, and merging a snapshot there
+        /// wrote into the original's disk (qemu-img commit follows the header). See <see cref="BackingNames"/>; a start does
+        /// the same (VmSession.StartAsync). Nothing for a running machine: QEMU holds its images, and a live snapshot is
+        /// QEMU's business.
+        /// </summary>
+        public async Task RepairBackingNamesAsync(VmConfig config, QemuImgService images, CancellationToken cancellationToken = default)
+        {
+            var session = FindSession(config);
+            if (session is not null && session.State != VmState.Stopped && session.State != VmState.Error)
+                return;
+            if (!config.Disks.Any(disk => disk.IsOverlay || disk.RetainedImages.Count > 0))
+                return;
+            await BackingNames.RepairAsync(config, images, line => session?.AppendLog(line), cancellationToken);
         }
 
         /// <summary>
@@ -232,6 +254,8 @@ namespace WinQEMU.Core.Services
             if (WhyCannotEncrypt(config) is { } refusal)
                 throw new InvalidOperationException(refusal);
             var images = DiskService ?? throw new QemuNotAvailableException("QEMU was not found.");
+            // convert follows the headers (BackingNames): the machine is still clear here.
+            await RepairBackingNamesAsync(config, images, cancellationToken);
 
             var result = await DiskEncryption.RewriteAsync(config, images.WithKey(key), encrypt: true, () => Save(config), progress, cancellationToken);
             KeepDiskKey(config, key, remember);
@@ -245,7 +269,9 @@ namespace WinQEMU.Core.Services
             if (WhyCannotDecrypt(config) is { } refusal)
                 throw new InvalidOperationException(refusal);
 
-            var result = await DiskEncryption.RewriteAsync(config, ImagesFor(config), encrypt: false, () => Save(config), progress, cancellationToken);
+            var keyed = ImagesFor(config);
+            await RepairBackingNamesAsync(config, keyed, cancellationToken);
+            var result = await DiskEncryption.RewriteAsync(config, keyed, encrypt: false, () => Save(config), progress, cancellationToken);
             ForgetDiskPassword(config);
             return result;
         }
@@ -258,7 +284,10 @@ namespace WinQEMU.Core.Services
 
             // As soon as the new one opens every image, even if removing the old one then fails: the old one, remembered,
             // would no longer open anything.
-            await DiskEncryption.ChangePasswordAsync(config, ImagesFor(config), newKey, cancellationToken, () =>
+            var images = ImagesFor(config);
+            // amend opens each image's whole chain.
+            await RepairBackingNamesAsync(config, images, cancellationToken);
+            await DiskEncryption.ChangePasswordAsync(config, images, newKey, cancellationToken, () =>
             {
                 DiskPasswordStore.Delete(config.Id);
                 KeepDiskKey(config, newKey, remember);

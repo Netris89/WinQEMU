@@ -128,6 +128,31 @@ public sealed class BackingNameTests : IAsyncLifetime
         Assert.True(Reads(Io(Path.Combine(original, "disk0-Avant.qcow2"), "read -P 0x11 0 1M")));
     }
 
+    /// <summary>
+    /// The worst of it: on a copied library never started since, merging a snapshot (qemu-img commit follows the header)
+    /// wrote into the original's disk. The images the shell gets for a stopped machine come repaired.
+    /// </summary>
+    [Fact]
+    public async Task Merging_a_snapshot_of_a_copy_never_writes_into_the_original()
+    {
+        if (_images is null)
+            return;
+        var original = Path.Combine(_root, "C", "Debian");
+        var config = await MachineIn(original, 0x5a);
+        var copied = Path.Combine(_root, "D", "Debian");
+        CopyFolder(original, copied);
+        Io(Path.Combine(copied, "disk0-Avant.qcow2"), "write -P 0x77 0 1M");
+
+        var manager = new WinQEMU.Core.Services.VmManager(new WinQEMU.Core.Services.AppSettings { LibraryRoot = Path.Combine(_root, "lib") });
+        await manager.InitializeAsync();
+        var copy = At(config, copied);
+        var images = await manager.ImagesForAsync(copy);
+        await images.CommitAsync(Path.Combine(copied, "disk0-Avant.qcow2"));
+
+        Assert.True(Reads(Io(Path.Combine(original, "disk0.qcow2"), "read -P 0x5a 0 1M")), "the original's disk is untouched");
+        Assert.True(Reads(Io(Path.Combine(copied, "disk0.qcow2"), "read -P 0x77 0 1M")), "the merge went into the copy's own disk");
+    }
+
     [Fact]
     public async Task A_second_repair_rewrites_nothing()
     {

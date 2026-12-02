@@ -429,8 +429,11 @@ courant, et dit pourquoi les autres ne le sont pas.
     seul niveau du haut pour la clé (`OpenAsync` topOnly : sa base peut manquer). Testé contre qemu-img et qemu-io
     (`BackingNameTests` : bibliothèque déplacée, copiée puis original modifié, base hors du dossier, seconde passe sans effet) ;
     vérifié dans l'app sur une copie de Fedora test : en-tête `E:\VMs\Fedora test\disk0.qcow2` → `disk0.qcow2`, chaîne
-    entière dans le dossier de la copie. **Reste** : une copie jamais démarrée, clonée ou exportée telle quelle, lit encore
-    l'original (convert suit l'en-tête).
+    entière dans le dossier de la copie. **Aussi avant tout ce qui suit une chaîne machine arrêtée**
+    (`VmManager.RepairBackingNamesAsync`) : `ImagesForAsync` (fusionner, revenir à la base, restaurer, supprimer un
+    instantané, convertir…), copie complète, clone lié, export, chiffrer, déchiffrer, changer le mot de passe. Sur une copie
+    jamais démarrée, **fusionner un instantané écrivait dans le disque de l'original** (`qemu-img commit` suit l'en-tête) :
+    reproduit puis corrigé (`Merging_a_snapshot_of_a_copy_never_writes_into_the_original`, qui échoue sans l'appel).
   - Vérifié dans l'app par `winqemu snapshot` sur Fedora test : deux instantanés à chaud, suppression de celui du milieu
     (chaîne relue par `qemu-img info --backing-chain`), restauration, `qemu-img check` propre, redémarrage.
 - **Instantanés automatiques** (`Services.AutoSnapshots`, comme AutoProtect de VMware ; section Instantanés :

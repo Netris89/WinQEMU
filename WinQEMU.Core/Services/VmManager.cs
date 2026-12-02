@@ -169,7 +169,10 @@ namespace WinQEMU.Core.Services
                 throw new InvalidOperationException(CoreText.ManagerStopBeforeClone);
 
             // Resumes on the caller's context on purpose — VirtualMachines is data-bound.
-            var clone = await library.CloneAsync(source, name, progress, cancellationToken, ImagesFor(source));
+            var images = ImagesFor(source);
+            // convert follows the overlays' headers: a copy never started since would be cloned from the original.
+            await RepairBackingNamesAsync(source, images, cancellationToken);
+            var clone = await library.CloneAsync(source, name, progress, cancellationToken, images);
             ShareDiskKey(source, clone);
             VirtualMachines.Add(clone);
             return clone;
@@ -179,7 +182,7 @@ namespace WinQEMU.Core.Services
         /// Exports a VM as an .ova. Refused while it has a QEMU process, paused included, for the same reason
         /// as a clone: qemu-img would read disks caught mid-write.
         /// </summary>
-        public Task ExportVirtualMachineAsync(
+        public async Task ExportVirtualMachineAsync(
             VmConfig source,
             string destination,
             IProgress<double>? progress = null,
@@ -192,7 +195,9 @@ namespace WinQEMU.Core.Services
             if (FindSession(source) is { } session && session.State != VmState.Stopped)
                 throw new InvalidOperationException(CoreText.ManagerStopBeforeExport);
 
-            return Export.OvaExporter.ExportAsync(source, destination, images, progress, cancellationToken);
+            // As a clone: convert follows the headers.
+            await RepairBackingNamesAsync(source, images, cancellationToken);
+            await Export.OvaExporter.ExportAsync(source, destination, images, progress, cancellationToken);
         }
 
         /// <summary>Imports a machine of another hypervisor and adds it to the library.</summary>
@@ -232,7 +237,10 @@ namespace WinQEMU.Core.Services
                 throw new InvalidOperationException(CoreText.ManagerStopBeforeClone);
 
             // Resumes on the caller's context on purpose — the source's disks are data-bound.
-            var plan = await library.PrepareLinkedCloneAsync(source, name, cancellationToken, ImagesFor(source));
+            var sourceImages = ImagesFor(source);
+            // The clone reads the source's chain through the headers: they must name the source's own images.
+            await RepairBackingNamesAsync(source, sourceImages, cancellationToken);
+            var plan = await library.PrepareLinkedCloneAsync(source, name, cancellationToken, sourceImages);
 
             var pushed = new List<DiskConfig>();
             try
