@@ -362,6 +362,13 @@ namespace WinQEMU.ViewModels
         /// </summary>
         public bool IsQemuMissing => _hasProbedQemu && !Manager.IsQemuAvailable;
 
+        /// <summary>Title of the missing-QEMU bars: "not found" would send the user to install a QEMU that is there.</summary>
+        public string QemuMissingTitle => Manager.Detection?.BlockedByAppControl == true ? ShellText.QemuBlockedTitle : WindowText.NotifyQemuMissing;
+
+        public string QemuMissingAction => Manager.Detection?.BlockedByAppControl == true ? ShellText.QemuBlockedAction : WindowText.NotifyQemuSetup;
+
+        public string QemuMissingSettingsTitle => Manager.Detection?.BlockedByAppControl == true ? ShellText.QemuBlockedTitle : DialogText.SettingsQemuMissing;
+
         private bool _hasProbedQemu;
 
         private string _qemuStatusText = ShellText.QemuDetecting;
@@ -537,6 +544,9 @@ namespace WinQEMU.ViewModels
 
             RaisePropertyChanged(nameof(IsQemuAvailable));
             RaisePropertyChanged(nameof(IsQemuMissing));
+            RaisePropertyChanged(nameof(QemuMissingTitle));
+            RaisePropertyChanged(nameof(QemuMissingAction));
+            RaisePropertyChanged(nameof(QemuMissingSettingsTitle));
             RaisePropertyChanged(nameof(CanClone));
             RaiseSettingsProperties();
             RaiseReadiness();
@@ -564,7 +574,7 @@ namespace WinQEMU.ViewModels
             var installation = Manager.Installation;
             if (installation is null)
             {
-                QemuStatusText = ShellText.QemuNotFound;
+                QemuStatusText = Manager.Detection?.BlockedByAppControl == true ? ShellText.QemuBlocked : ShellText.QemuNotFound;
                 QemuStatusDetail = Manager.Warnings.Count > 0
                     ? string.Join(Environment.NewLine, Manager.Warnings)
                     : ShellText.QemuNotFoundDetail;

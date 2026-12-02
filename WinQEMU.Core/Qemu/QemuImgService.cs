@@ -341,6 +341,9 @@ namespace WinQEMU.Core.Qemu
                     throw new DiskPasswordException(EncryptionText.WrongPassword, isWrongPassword: true);
                 if (DiskPasswordException.IsMissingKeyMessage(result.Diagnostics))
                     throw new DiskPasswordException(EncryptionText.ImageLocked, isWrongPassword: false);
+                // Smart App Control refused qemu-img's DLLs (AppControl): it printed nothing.
+                if (AppControl.IsBlockedExitCode(result.ExitCode))
+                    throw new QemuImgException(PlatformText.QemuImgBlockedByAppControl);
 
                 throw new QemuImgException(
                     $"qemu-img {argumentList[0]} failed (exit code {result.ExitCode.ToString(CultureInfo.InvariantCulture)}): {result.Diagnostics}");

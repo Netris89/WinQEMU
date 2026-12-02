@@ -288,4 +288,7 @@ Do not touch the keyboard while it types (a few seconds). If sudo asks for your 
   <data name="StartRefusedWhileStoppingAll" xml:space="preserve"><value>WinQEMU is shutting every machine down: {0} is not started.</value></data>
   <data name="StartAlreadyInProgress" xml:space="preserve"><value>{0} is already being started.</value></data>
   <data name="TypeStop" xml:space="preserve"><value>Stop typing</value></data>
+  <data name="QemuBlocked" xml:space="preserve"><value>Windows refuses to run QEMU (Smart App Control). No virtual machine can start.</value></data>
+  <data name="QemuBlockedTitle" xml:space="preserve"><value>QEMU blocked by Windows</value></data>
+  <data name="QemuBlockedAction" xml:space="preserve"><value>What to do…</value></data>
 </root>

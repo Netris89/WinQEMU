@@ -47,7 +47,8 @@ namespace WinQEMU.Dialogs
         {
             SetIcon(QemuIcon, _viewModel.IsQemuReady);
             SetIcon(AccelerationIcon, _viewModel.IsAccelerationReady);
-            QemuInstallPanel.Visibility = _viewModel.IsQemuReady ? Visibility.Collapsed : Visibility.Visible;
+            // Blocked by Smart App Control: installing it again would change nothing.
+            QemuInstallPanel.Visibility = _viewModel.IsQemuReady || _viewModel.IsQemuBlocked ? Visibility.Collapsed : Visibility.Visible;
             // A ready PC is never shown the assistant at start: nothing to opt out of.
             DismissBox.Visibility = _viewModel.IsPcReady ? Visibility.Collapsed : Visibility.Visible;
         }

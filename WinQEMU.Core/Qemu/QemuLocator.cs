@@ -79,7 +79,12 @@ namespace WinQEMU.Core.Qemu
 
                 // One that does not run (a DLL missing from an old install) is passed over: taken because its files were
                 // there, it hid a working QEMU further down the list, and read as having no WHPX.
-                var version = await ProbeVersionAsync(primary, cancellationToken).ConfigureAwait(false);
+                var (version, blocked) = await ProbeVersionAsync(primary, cancellationToken).ConfigureAwait(false);
+                if (blocked)
+                {
+                    rejected.Add(new RejectedQemuCandidate(directory, PlatformText.LocatorBlockedByAppControl, BlockedByAppControl: true));
+                    continue;
+                }
                 if (version is null)
                 {
                     rejected.Add(new RejectedQemuCandidate(directory, PlatformText.LocatorDoesNotRun));
@@ -196,19 +201,26 @@ namespace WinQEMU.Core.Qemu
         /// </summary>
         private static readonly TimeSpan ProbeTimeout = TimeSpan.FromSeconds(10);
 
-        private static async Task<string?> ProbeVersionAsync(string systemBinary, CancellationToken cancellationToken)
+        /// <returns>The version, or null; and whether Windows refused to run it (<see cref="AppControl"/>).</returns>
+        private static async Task<(string? Version, bool Blocked)> ProbeVersionAsync(string systemBinary, CancellationToken cancellationToken)
         {
             try
             {
                 using var timeout = CreateProbeTimeout(cancellationToken);
                 var result = await ProcessRunner.RunAsync(systemBinary, new[] { "--version" }, timeout.Token)
                     .ConfigureAwait(false);
+                if (AppControl.IsBlockedExitCode(result.ExitCode))
+                    return (null, true);
                 var match = Regex.Match(result.StandardOutput, @"version\s+([0-9]+(?:\.[0-9]+)*)");
-                return match.Success ? match.Groups[1].Value : null;
+                return (match.Success ? match.Groups[1].Value : null, false);
+            }
+            catch (Exception ex) when (AppControl.IsBlockedStart(ex))
+            {
+                return (null, true);
             }
             catch
             {
-                return null;
+                return (null, false);
             }
         }
 

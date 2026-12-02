@@ -125,7 +125,11 @@ Installer ne met à jour que vers plus haut.
   applique Smart App Control** : WinQEMU 2026.1.6 du Store s'installe avec sa licence, `winqemu` répond, la bibliothèque est
   lue ; mais `qemu-system --version` et `qemu-img --version` sortent en `0xC0E90002` (journal CodeIntegrity 3077 : chargement
   de `libgnutls-30.dll` refusé, « Enterprise signing level »). **Avec Smart App Control actif, QEMU de weilnetz ne tourne
-  pas** ; WinQEMU dit alors seulement « ne trouve pas QEMU » (à rendre explicite : reconnaître ce code de sortie).
+  pas**. WinQEMU ne disait que « ne trouve pas QEMU », et l'utilisateur aurait réinstallé un QEMU bien présent. Désormais
+  reconnu (`Qemu.AppControl` : sortie `0xC0E90002` ou `0xC0000428`, démarrage refusé 4551 ou 577) à la détection
+  (`QemuDetectionResult.BlockedByAppControl`), au démarrage d'une machine et par qemu-img : bandeau « QEMU bloqué par
+  Windows » et « Que faire… », « Préparer ce PC » qui l'explique sans proposer de l'installer. Vérifié dans l'app avec un
+  faux QEMU qui sort en `0xC0E90002` (réglages remis ensuite) ; pas encore sous un vrai Smart App Control.
 - **Microsoft Store : le seul canal**, produit `9NTWD738Z396`, publié (2026.1.4 au 09/11/2026 ; choix de l'utilisateur,
   plutôt que SignPath : éditeur affiché troposteff, mises à jour par le Store). `packaging/store/` (fiche FR/EN, notes de
   certification, étapes), `PRIVACY.md` (exigée par la capacité micro). Captures de la fiche : `docs/images/summary-*`,

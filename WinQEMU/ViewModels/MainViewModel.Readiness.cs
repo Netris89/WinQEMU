@@ -52,10 +52,19 @@ namespace WinQEMU.ViewModels
             }
         }
 
+        /// <summary>
+        /// QEMU is installed but Windows refuses to run it (Smart App Control): the way to install it, offered while it is
+        /// missing, would only send the user to install it again.
+        /// </summary>
+        public bool IsQemuBlocked => Manager.Detection?.BlockedByAppControl == true;
+
         public string QemuReadinessText => Manager.Installation is { } installation
             ? string.Format(CultureInfo.CurrentCulture, DialogText.ReadinessQemuFound, installation.Version ?? "?", installation.InstallDirectory,
                 ArchitecturesDisplay)
-            : DialogText.ReadinessQemuMissing;
+            : IsQemuBlocked
+                ? string.Format(CultureInfo.CurrentCulture, DialogText.ReadinessQemuBlocked,
+                    Manager.Detection!.Rejected.First(candidate => candidate.BlockedByAppControl).Directory)
+                : DialogText.ReadinessQemuMissing;
 
         public string AccelerationReadinessText =>
             _platformEnabledThisRun && _platform != HypervisorPlatformState.Ready ? DialogText.ReadinessWhpxRestart
@@ -103,6 +112,7 @@ namespace WinQEMU.ViewModels
         private void RaiseReadiness()
         {
             RaisePropertyChanged(nameof(IsQemuReady));
+            RaisePropertyChanged(nameof(IsQemuBlocked));
             RaisePropertyChanged(nameof(IsAccelerationReady));
             RaisePropertyChanged(nameof(IsPcReady));
             RaisePropertyChanged(nameof(QemuReadinessText));

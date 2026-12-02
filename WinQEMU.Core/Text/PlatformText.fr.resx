@@ -127,4 +127,7 @@
   <data name="LocatorDoesNotRun" xml:space="preserve"><value>QEMU est là mais ne s'exécute pas (qemu-system --version ne donne aucune version) : un fichier de l'installation manque peut-être.</value></data>
   <data name="ValidateAarch64NeedsUefi" xml:space="preserve"><value>Une machine ARM64 ne démarre qu'en UEFI : choisissez UEFI comme microprogramme.</value></data>
   <data name="ValidateAarch64NoSata" xml:space="preserve"><value>Disque {0} : une machine ARM64 n'a pas de contrôleur SATA ni IDE ; choisissez VirtIO ou NVMe.</value></data>
+  <data name="LocatorBlockedByAppControl" xml:space="preserve"><value>QEMU est installé ici, mais Windows refuse de l'exécuter : Smart App Control (ou une stratégie de contrôle des applications) bloque ses fichiers, qui ne sont pas signés par un éditeur que Windows reconnaît.</value></data>
+  <data name="SessionBlockedByAppControl" xml:space="preserve"><value>Windows a refusé d'exécuter QEMU : Smart App Control (ou une stratégie de contrôle des applications) a bloqué l'un de ses fichiers. Aucune machine virtuelle ne peut démarrer tant qu'il le fait.</value></data>
+  <data name="QemuImgBlockedByAppControl" xml:space="preserve"><value>Windows a refusé d'exécuter qemu-img : Smart App Control (ou une stratégie de contrôle des applications) a bloqué l'un de ses fichiers.</value></data>
 </root>

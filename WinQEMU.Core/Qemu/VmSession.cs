@@ -1160,7 +1160,16 @@ namespace WinQEMU.Core.Qemu
             process.ErrorDataReceived += (_, e) => { if (e.Data is not null) CaptureOutput(e.Data); };
             process.Exited += OnProcessExited;
 
-            if (!process.Start())
+            bool started;
+            try
+            {
+                started = process.Start();
+            }
+            catch (Exception ex) when (AppControl.IsBlockedStart(ex))
+            {
+                throw new InvalidOperationException(PlatformText.SessionBlockedByAppControl, ex);
+            }
+            if (!started)
                 throw new InvalidOperationException(string.Format(CultureInfo.CurrentCulture, PlatformText.SessionUnableToStart, executable));
 
             process.BeginOutputReadLine();
@@ -1198,6 +1207,10 @@ namespace WinQEMU.Core.Qemu
                 _ = connect.ContinueWith(static t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted);
 
                 var code = TryGetExitCode();
+                // Refused by Smart App Control (a policy changed since detection, or another architecture's binary):
+                // QEMU prints nothing, and its exit code alone would mean nothing to the user.
+                if (AppControl.IsBlockedExitCode(code))
+                    throw new InvalidOperationException(PlatformText.SessionBlockedByAppControl);
                 throw new InvalidOperationException(
                     string.Format(CultureInfo.CurrentCulture, PlatformText.SessionQemuExitedBeforeQmp, code) + " " +
                     (string.IsNullOrWhiteSpace(_lastQemuMessage)

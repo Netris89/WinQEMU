@@ -143,7 +143,7 @@
                         IsOpen="{Binding IsQemuMissing, Mode=OneWay}"
                         Message="{Binding QemuStatusDetail, Mode=OneWay}"
                         Severity="Error"
-                        Title="{x:Bind t:DialogText.SettingsQemuMissing}" />
+                        Title="{Binding QemuMissingSettingsTitle, Mode=OneWay}" />
 
                     <!-- Start at the Windows logon -->
                     <StackPanel Spacing="8">

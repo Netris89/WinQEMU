@@ -51,10 +51,10 @@
                 Visibility="{Binding IsQemuMissing, Mode=OneWay, Converter={StaticResource BoolToVisibility}}"
                 IsClosable="False"
                 Severity="Error"
-                Title="{x:Bind t:WindowText.NotifyQemuMissing}"
+                Title="{Binding QemuMissingTitle, Mode=OneWay}"
                 Message="{Binding QemuStatusText, Mode=OneWay}">
                 <muxc:InfoBar.ActionButton>
-                    <HyperlinkButton Click="OnReadinessClick" Content="{x:Bind t:WindowText.NotifyQemuSetup}" />
+                    <HyperlinkButton Click="OnReadinessClick" Content="{Binding QemuMissingAction, Mode=OneWay}" />
                 </muxc:InfoBar.ActionButton>
                 <muxc:InfoBar.Content>
                     <TextBlock

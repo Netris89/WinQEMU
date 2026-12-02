@@ -64,7 +64,8 @@ namespace WinQEMU.Core.Qemu
     }
 
     /// <summary>A directory that looked like QEMU but could not be used, with the reason why.</summary>
-    public sealed record RejectedQemuCandidate(string Directory, string Reason);
+    /// <param name="BlockedByAppControl">QEMU is there and complete, but Windows refuses to run it (<see cref="AppControl"/>).</param>
+    public sealed record RejectedQemuCandidate(string Directory, string Reason, bool BlockedByAppControl = false);
 
     public sealed class QemuDetectionResult
     {
@@ -78,6 +79,12 @@ namespace WinQEMU.Core.Qemu
         public IReadOnlyList<RejectedQemuCandidate> Rejected { get; init; } = Array.Empty<RejectedQemuCandidate>();
 
         public bool Found => Installation is not null;
+
+        /// <summary>
+        /// No usable QEMU, and the reason is Windows refusing to run one that is installed: not something to install
+        /// again, which is what "not found" would have the user do.
+        /// </summary>
+        public bool BlockedByAppControl => !Found && Rejected.Any(candidate => candidate.BlockedByAppControl);
     }
 
     public sealed class QemuNotAvailableException : Exception

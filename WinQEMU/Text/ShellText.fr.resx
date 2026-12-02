@@ -288,4 +288,7 @@ Ne touchez pas au clavier pendant la saisie (quelques secondes). Si sudo demande
   <data name="StartRefusedWhileStoppingAll" xml:space="preserve"><value>WinQEMU arrête toutes les machines : {0} ne démarre pas.</value></data>
   <data name="StartAlreadyInProgress" xml:space="preserve"><value>{0} est déjà en train de démarrer.</value></data>
   <data name="TypeStop" xml:space="preserve"><value>Arrêter la frappe</value></data>
+  <data name="QemuBlocked" xml:space="preserve"><value>Windows refuse d'exécuter QEMU (Smart App Control). Aucune machine virtuelle ne peut démarrer.</value></data>
+  <data name="QemuBlockedTitle" xml:space="preserve"><value>QEMU bloqué par Windows</value></data>
+  <data name="QemuBlockedAction" xml:space="preserve"><value>Que faire…</value></data>
 </root>
