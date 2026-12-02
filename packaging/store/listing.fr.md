@@ -36,11 +36,11 @@ Une interface Windows au-dessus de QEMU : créez, lancez et gérez des machines 
 
 ## Nouveautés de cette version
 
-Sécurité et fiabilité. Un invité ne peut plus joindre par sa carte réseau les canaux internes de WinQEMU vers QEMU (agent invité, pilotage, dossiers partagés). Les dossiers partagés ne suivent plus les liens qui sortent du dossier que vous avez partagé. Dans un invité Windows, les programmes d'assistance sont rangés dans un dossier que seul le système peut modifier. Une machine importée ne peut plus faire lire à WinQEMU des fichiers hors de son propre dossier.
+Bibliothèques copiées et déplacées. Une machine copiée dans un autre dossier, avec un instantané pris pendant qu'elle tournait, ne lit plus que ses propres disques : jusqu'ici, fusionner ou supprimer cet instantané sur la copie pouvait écrire dans le disque de la machine d'origine. Une bibliothèque déplacée sur un autre lecteur redémarre.
 
-Vos machines sont mieux protégées : descripteurs et réglages sont écrits de façon sûre et gardés en copie de secours, un compactage raté ne peut plus perdre un disque, « Supprimer avec les fichiers » ne supprime jamais que la machine, et une erreur imprévue ne ferme plus WinQEMU ni ses machines en marche.
+Plus stable : une erreur dans une tâche de fond ou un événement de fenêtre ne ferme plus WinQEMU, ni donc les machines en marche ; elle s'affiche dans la barre d'erreur. Les opérations sur les disques n'échouent plus de temps en temps en lisant la réponse de qemu-img.
 
-Aussi : un invité qui ignore la demande d'arrêt ne reste plus bloqué sur « Arrêt en cours » ; un invité Windows inactif s'arrête à la première demande ; quitter ou arrêter Windows attend toutes les machines ; les touches sont relâchées dans l'invité quand vous changez de fenêtre ; la frappe du presse-papiers peut être arrêtée ; une installation automatique interrompue repart du début ; nombreuses corrections dans les instantanés, les clones, le chiffrement, les réseaux virtuels et la commande winqemu.
+Quand Smart App Control bloque QEMU, WinQEMU le dit et l'explique, au lieu d'annoncer que QEMU est introuvable.
 
 ## Fonctionnalités du produit
 

@@ -36,11 +36,11 @@ A Windows interface over QEMU: create, run and manage virtual machines with hard
 
 ## What's new in this version
 
-Security and reliability. A guest can no longer reach WinQEMU's own channels to QEMU (guest agent, control, shared folders) through its network card. Shared folders no longer follow links out of the folder you shared. Inside a Windows guest, the helper programs are kept in a folder only the system can write. Imported machines cannot make WinQEMU read files outside their own folder.
+Copied and moved libraries. A machine copied to another folder with a snapshot taken while it ran now reads only its own disks: before, merging or deleting that snapshot on the copy could write into the original machine's disk. A library moved to another drive starts again.
 
-Your machines are better protected: descriptors and settings are written safely and kept in a backup copy, a failed compaction can no longer lose a disk, "Delete with files" only ever deletes the machine itself, and an unexpected error no longer closes WinQEMU and its running machines.
+Steadier: an error in a background task or in a window event no longer closes WinQEMU, and with it every running machine; it is shown in the error bar instead. Disk operations no longer fail now and then while reading qemu-img's answer.
 
-Also: a guest that ignores the shutdown request no longer stays stuck in "Stopping"; an idle Windows guest shuts down at the first request; quitting or shutting Windows down waits for every machine; keys are released in the guest when you switch windows; typing the clipboard can be stopped; an interrupted unattended installation starts over; many smaller fixes in snapshots, clones, encryption, virtual networks and the winqemu command.
+When Smart App Control blocks QEMU, WinQEMU now says so and explains it, instead of reporting that QEMU cannot be found.
 
 ## Product features
 
