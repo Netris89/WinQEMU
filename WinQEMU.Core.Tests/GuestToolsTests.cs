@@ -76,7 +76,7 @@ public sealed class GuestToolsTests : IDisposable
         // Read from the running agent: openSUSE's unit only says ${FILTER_RPC_ARGS}, set in a file of its own. A block
         // list naming guest-exec, or an allow list without it; an allow list with it is left alone.
         Assert.Contains("case \"$(ps -C qemu-ga -o args=)\" in *allow-rpcs*guest-exec*) ;; *block-rpcs*guest-exec*|*blacklist*guest-exec*|*allow-rpcs*) ", command);
-        Assert.Contains("printf \"FILTER_RPC_ARGS=\\nBLACKLIST_RPC=\\n\" >>/etc/sysconfig/qemu-ga", command);
+        Assert.Contains("printf \"FILTER_RPC_ARGS=\\nQEMU_GA_ARGS=\\nBLACKLIST_RPC=\\n\" >>/etc/sysconfig/qemu-ga", command);
         // Started, and restarted only where it was blocked: on Debian a restart killed what had begun through the agent.
         Assert.Contains("systemctl start qemu-guest-agent; sleep 2; ", command);
         Assert.Single(System.Text.RegularExpressions.Regex.Matches(command, "systemctl restart"));

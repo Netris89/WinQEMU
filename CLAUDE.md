@@ -821,7 +821,11 @@ get-default` y répondait pourtant `graphical.target`). Absents : lien dans la b
   qui le nomme, ou liste d'autorisation sans lui, comme la famille Red Hat), filtre vidé dans `/etc/sysconfig/qemu-ga`
   (`FILTER_RPC_ARGS=`, et `BLACKLIST_RPC=`, son ancien nom) et agent redémarré. Ce fichier est celui de l'administrateur,
   lu en dernier par l'unité d'openSUSE comme par celle de Red Hat ; l'unité d'openSUSE ne dit que `${FILTER_RPC_ARGS}`,
-  posé dans `/usr/etc/sysconfig/qemu-ga` : chercher `block-rpcs` dans `systemctl cat` ne trouvait rien. **Un agent qui
+  posé dans `/usr/etc/sysconfig/qemu-ga` : chercher `block-rpcs` dans `systemctl cat` ne trouvait rien. **Celle de Fedora
+  lit `QEMU_GA_ARGS`**, vidé aussi : un blocage `QEMU_GA_ARGS=--block-rpcs=guest-exec` n'était levé que par hasard (l'unité
+  change une ligne `BLACKLIST_RPC=` en `QEMU_GA_ARGS=--block-rpcs=`, liste vide que qemu-ga accepte). Vérifié dans Fedora
+  test (02/12/2026, partie de la commande qui libère l'agent, lancée par root hors de l'agent) : agent bloqué, puis `--block-rpcs=`
+  vide, `guest-exec` permis. **Un agent qui
   répond n'est pas la fin de la commande** (bridé, il répondait avant ; tout juste installé sur openSUSE, il répond deux
   secondes avec `guest-exec` bloqué) : dans les deux cas on redemande jusqu'à ce qu'il ne soit plus bridé (10 min).
   « Signaler l'espace libre (TRIM) » reste offert à un agent bridé (`guest-fstrim` n'est pas `guest-exec`).

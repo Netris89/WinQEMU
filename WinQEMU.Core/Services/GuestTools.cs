@@ -103,7 +103,11 @@ namespace WinQEMU.Core.Services
         /// the unit's text does not show the block. Where the running agent blocks guest-exec (a block list naming it,
         /// or an allow list without it, as the Red Hat family's), the filter is emptied in /etc/sysconfig/qemu-ga, the
         /// administrator's file that openSUSE's unit and Red Hat's both read last, and the agent restarted; a
-        /// distribution that does not block it is left alone. BLACKLIST_RPC is the variable's older name.
+        /// distribution that does not block it is left alone. BLACKLIST_RPC is the variable's older name. Fedora's unit
+        /// reads QEMU_GA_ARGS instead ("QEMU_GA_ARGS=--block-rpcs=…"), emptied too (other options there go with it):
+        /// FILTER_RPC_ARGS did nothing there, and a block was lifted only because the unit turns a BLACKLIST_RPC line
+        /// into "QEMU_GA_ARGS=--block-rpcs=" (a rewrite for upgrades from QEMU before 9.1, seen on Fedora 45), which
+        /// qemu-ga accepts as an empty list.
         /// </remarks>
         public const string LinuxReleaseAgent =
             "if command -v semodule >/dev/null; then echo \"(typepermissive virt_qemu_ga_t)\" >/tmp/winqemu_qemu_ga.cil; " +
@@ -111,7 +115,7 @@ namespace WinQEMU.Core.Services
             "systemctl start qemu-guest-agent; sleep 2; " +
             "case \"$(ps -C qemu-ga -o args=)\" in *allow-rpcs*guest-exec*) ;; " +
             "*block-rpcs*guest-exec*|*blacklist*guest-exec*|*allow-rpcs*) " +
-            "printf \"FILTER_RPC_ARGS=\\nBLACKLIST_RPC=\\n\" >>/etc/sysconfig/qemu-ga; systemctl restart qemu-guest-agent;; esac";
+            "printf \"FILTER_RPC_ARGS=\\nQEMU_GA_ARGS=\\nBLACKLIST_RPC=\\n\" >>/etc/sysconfig/qemu-ga; systemctl restart qemu-guest-agent;; esac";
 
         /// <summary>
         /// Perl as WinQEMU's guest programs need it, in Fedora's packages: the interpreter and the core modules they use
