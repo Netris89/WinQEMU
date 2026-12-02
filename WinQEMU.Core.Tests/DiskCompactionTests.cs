@@ -63,6 +63,30 @@ public sealed class DiskCompactionTests : IAsyncLifetime
         Assert.False(File.Exists(image + ".precompact"));
     }
 
+    /// <summary>
+    /// The disk held by another program (a backup, an antivirus) when the copy is put in place: File.Replace fails before
+    /// moving anything (measured: held with or without sharing for reading; held with delete sharing, the replacement
+    /// succeeds). The disk must stay as it was, and the copy must not be left beside it.
+    /// </summary>
+    [Fact]
+    public async Task A_disk_held_by_another_program_is_left_as_it_was()
+    {
+        if (_images is null || _qemuIo is null)
+            return;
+        var image = Path.Combine(_folder, "disk0.qcow2");
+        await _images.CreateAsync(image, DiskFormat.Qcow2, 64L << 20, backingFile: null);
+        Io(image, "write -P 0x5a 0 8M");
+        Io(image, "write -P 0 8M 32M");
+        var before = File.ReadAllBytes(image);
+
+        using (File.Open(image, FileMode.Open, FileAccess.Read, FileShare.Read))
+            await Assert.ThrowsAsync<IOException>(() => DiskCompaction.CompactAsync(_images, image));
+
+        Assert.Equal(before, File.ReadAllBytes(image));
+        Assert.False(File.Exists(image + ".compact"));
+        Assert.False(File.Exists(image + ".precompact"));
+    }
+
     [Fact]
     public async Task A_disk_with_snapshots_an_overlay_or_a_linked_clone_is_refused()
     {

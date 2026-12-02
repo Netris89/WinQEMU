@@ -451,7 +451,9 @@ qcow2 ne fait que grossir, même quand l'invité supprime des fichiers. `qemu-im
 - **Remplacement avec copie de l'original** (`.precompact`, relecture du 13/11/2026) : `File.Replace` sans nom de
   sauvegarde peut échouer après la disparition de l'original (copie tenue par un antivirus), et le `catch` supprimait
   alors la copie, seule restante : disque perdu. L'original est renommé, remis en place en cas d'échec, supprimé après ;
-  une copie n'est supprimée que si le disque est là. Place libre inconnue (bibliothèque sur un chemin réseau, où
+  une copie n'est supprimée que si le disque est là. Disque tenu par un autre programme (lecture partagée ou non) :
+  `File.Replace` échoue sans rien déplacer (mesuré ; avec partage de suppression il réussit, l'original renommé restant
+  tenu à côté), disque inchangé et copie supprimée (`DiskCompactionTests`, vrai qemu-img). Place libre inconnue (bibliothèque sur un chemin réseau, où
   `DriveInfo` levait et faisait tomber WinQEMU) : pas un refus. TRIM : 21 systèmes de fichiers sous Ubuntu, 1 sous Windows 11.
 
 ## Clonage
