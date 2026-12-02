@@ -1224,7 +1224,9 @@ invité), `MainWindow.DragOut` et `Controls.GuestDragSource` (côté PC), `VmCon
     un dossier réseau, lisait encore quand le glisser suivant les supprimait), purgés **hors du fil de l'interface** et
     aussi au démarrage de WinQEMU (sans glisser suivant, rien n'était jamais supprimé).
   - *Cible qui répond « aucun effet » après avoir pris les chemins* : comptée comme un dépôt (`GivenAfterRelease`), sinon
-    le dossier était supprimé sous elle. Non vérifié (l'Explorateur répond « copie »).
+    le dossier était supprimé sous elle. **Vérifié (02/12/2026)** avec une fenêtre de dépôt d'essai (WinForms) qui prend
+    les chemins, répond « aucun effet » et ne copie que 4 s plus tard : glisser de 60 Mo depuis Ubuntu, `SHDoDragDrop` rend
+    l'effet 0, journal « dropped », dossier gardé, copie de la cible au même SHA-256 que dans l'invité.
   - *Liste périmée sous Linux* : le programme de l'invité ne remettait sa liste à zéro qu'au retrait de la bande ; si
     l'hôte n'avait pas pu écrire `none` (agent occupé), l'appui suivant qui quittait la console copiait les fichiers du
     glisser **précédent**. Remise à zéro à chaque pose de la bande, et une réponse arrivée après le retrait est ignorée.
