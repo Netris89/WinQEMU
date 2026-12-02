@@ -208,4 +208,6 @@
   <data name="ToolbarResetTip" xml:space="preserve"><value>Restarts the guest cleanly, as its own Restart: through the guest agent, or else the power button, then a start once it is off.</value></data>
   <data name="LogCopyDiagnostics" xml:space="preserve"><value>Copy diagnostics</value></data>
   <data name="LogCopyDiagnosticsTip" xml:space="preserve"><value>Copies versions, this PC's processor, QEMU, hardware acceleration and this machine's log, ready to paste into a bug report. Your user and PC names are removed.</value></data>
+  <data name="GuestToolsRetype" xml:space="preserve"><value>Type the command again</value></data>
+  <data name="GuestToolsRetypeTip" xml:space="preserve"><value>Click in the guest's terminal first: WinQEMU types the command there again, in case it went elsewhere.</value></data>
 </root>

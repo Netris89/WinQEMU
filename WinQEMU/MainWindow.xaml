@@ -1954,6 +1954,13 @@
                                 Content="{x:Bind t:WindowText.GuestToolsInstall}"
                                 FontSize="12"
                                 Visibility="{Binding CanInstallGuestTools, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+                            <HyperlinkButton
+                                Padding="4,0"
+                                Click="OnRetypeGuestToolsCommandClick"
+                                Content="{x:Bind t:WindowText.GuestToolsRetype}"
+                                FontSize="12"
+                                ToolTipService.ToolTip="{x:Bind t:WindowText.GuestToolsRetypeTip}"
+                                Visibility="{Binding CanRetypeGuestToolsCommand, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
                         </StackPanel>
                         <!-- Files sent to the guest: the copy under way (with its cancel), then how it ended. -->
                         <StackPanel

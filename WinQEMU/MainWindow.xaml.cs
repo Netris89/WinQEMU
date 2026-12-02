@@ -1303,6 +1303,17 @@ namespace WinQEMU
         }
 
         /// <summary>
+        /// Types the tools command again in the guest, where its focus is now: the first one may have gone to the
+        /// desktop, no terminal being open yet. A click outside the console leaves the guest's own focus alone.
+        /// </summary>
+        private async void OnRetypeGuestToolsCommandClick(object sender, RoutedEventArgs e)
+        {
+            var problem = await _viewModel.RetypeGuestToolsCommandAsync();
+            if (problem is not null)
+                await ShowProblemAsync(ShellText.InstallToolsFailedTitle, problem);
+        }
+
+        /// <summary>
         /// virtio-win's ISO, chosen by the user when none was found. Nothing is downloaded: WinQEMU says where
         /// Red Hat publishes it.
         /// </summary>

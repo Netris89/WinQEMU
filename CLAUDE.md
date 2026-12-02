@@ -831,9 +831,11 @@ get-default` y répondait pourtant `graphical.target`). Absents : lien dans la b
   Fedora détecté « SELinux confines the agent », « installed » 12 s après la saisie. **sudo dans un terminal de bureau
   vérifié par l'utilisateur (02/12/2026)** : Fedora test rebridée (module retiré), commande tapée dans le terminal Xfce de
   `wqtest`, mot de passe demandé et tapé, paquets déjà là, module remis, agent libre (écriture dans `/home` permise),
-  bandeau retiré. **Piège** : la commande part dès le dialogue validé, là où est le focus ; terminal pas encore ouvert,
-  elle se perd sur le bureau, et WinQEMU attend 10 min sans laisser relancer le bouton (rattrapé ici par « Taper le
-  presse-papiers » de la même commande). Non vérifié : un invité réellement installé à la main, sans agent du tout, ou
+  bandeau retiré. **La commande part dès le dialogue validé, là où est le focus** : terminal pas encore ouvert, elle se
+  perdait sur le bureau (où ses lettres sélectionnent des icônes), et WinQEMU attendait 10 min sans laisser relancer le
+  bouton. Lien **Retaper la commande** dans la barre de la console tant qu'on attend (`RetypeGuestToolsCommandAsync`),
+  les 10 min comptées depuis la dernière saisie. Vérifié par l'utilisateur (02/12/2026) : commande partie sur le bureau,
+  lien affiché, retapée dans le terminal, mot de passe de sudo, agent libéré, bandeau retiré. Non vérifié : un invité réellement installé à la main, sans agent du tout, ou
   de la famille Red Hat (liste d'autorisation, de mémoire).
 - **Bureau détecté dossier par dossier** : `ls xsessions/*.desktop wayland-sessions/*.desktop` échouait dès qu'un des
   deux dossiers manquait (X11 seul sous Xfce, Wayland seul sous Ubuntu) et l'invité passait pour « sans bureau » : sans

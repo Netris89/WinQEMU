@@ -2232,6 +2232,9 @@ namespace WinQEMU.ViewModels
         private readonly Dictionary<VmConfig, GuestToolsReport> _toolsReports = new();
         private readonly HashSet<(VmSession Session, int Port)> _toolsRuns = new();
         private readonly HashSet<VmConfig> _toolsInstalls = new();
+        /// <summary>Installations waiting on the command typed in the guest, and until when.</summary>
+        private readonly Dictionary<VmConfig, DateTime> _toolsTyped = new();
+        private readonly HashSet<VmConfig> _toolsTyping = new();
 
         /// <summary>
         /// Looks for the guest's tools once per QEMU process (a guest reboot starts a new one): waits a few
@@ -2331,6 +2334,7 @@ namespace WinQEMU.ViewModels
             RaisePropertyChanged(nameof(HasGuestToolsText));
             RaisePropertyChanged(nameof(IsInstallingGuestTools));
             RaisePropertyChanged(nameof(CanInstallGuestTools));
+            RaisePropertyChanged(nameof(CanRetypeGuestToolsCommand));
             RaisePropertyChanged(nameof(HasGuestToolsWarning));
             RaisePropertyChanged(nameof(ShowGuestToolsWarning));
             RaisePropertyChanged(nameof(ShowConsoleHint));
@@ -2392,24 +2396,29 @@ namespace WinQEMU.ViewModels
                 }
                 else if (agentMissing || restricted)
                 {
-                    Say(ShellText.ToolsTypingCommand);
-                    await session.TypeAsync(Core.Input.KeyboardText.ToKeystrokes(GuestTools.LinuxInstallCommand + "\n", layout, linuxGuest: true));
-                    Say(ShellText.ToolsSudoPassword);
-                    AppendDiagnostic(restricted
+                    await TypeToolsCommandAsync(target, session, layout, restricted
                         ? "Guest tools: command typed in the guest to free its agent."
                         : "Guest tools: installation command typed in the guest.");
                     if (agentMissing)
                     {
-                        await using var answered = await GuestShareMounter.WaitForAgentAsync(session, TimeSpan.FromMinutes(10));
-                        if (answered is null)
-                            return ShellText.ToolsAgentStillMissingLinux;
+                        // In short waits, so that a command typed again (RetypeGuestToolsCommandAsync) has its full
+                        // ten minutes from then.
+                        while (true)
+                        {
+                            await using var answered = await GuestShareMounter.WaitForAgentAsync(session, TimeSpan.FromSeconds(10));
+                            if (answered is not null)
+                                break;
+                            if (!session.IsRunning)
+                                return ShellText.ToolsAgentStopped;
+                            if (DateTime.UtcNow > _toolsTyped[target])
+                                return ShellText.ToolsAgentStillMissingLinux;
+                        }
                     }
 
                     // An agent that answers is not the end of the command. Held back, it answered before the command
                     // (sudo may ask for a password first); just installed on openSUSE, it answers for two seconds with
                     // guest-exec blocked before the command frees and restarts it, and going on then failed on
                     // "Command guest-exec has been disabled". Asked until it is no longer held back.
-                    var end = DateTime.UtcNow + TimeSpan.FromMinutes(10);
                     while (true)
                     {
                         await Task.Delay(TimeSpan.FromSeconds(5));
@@ -2425,9 +2434,10 @@ namespace WinQEMU.ViewModels
                         {
                             // The agent being restarted by the command.
                         }
-                        if (DateTime.UtcNow > end)
+                        if (DateTime.UtcNow > _toolsTyped[target])
                             return ShellText.ToolsStillRestricted;
                     }
+                    _toolsTyped.Remove(target);
                 }
 
                 Say(ShellText.ToolsInstallingThroughAgent);
@@ -2467,6 +2477,7 @@ namespace WinQEMU.ViewModels
             }
             finally
             {
+                _toolsTyped.Remove(target);
                 if (_toolsInstalls.Remove(target) && session.IsRunning)
                 {
                     // Failed: look again, so the state shown is the guest's, not the attempt's.
@@ -2474,6 +2485,52 @@ namespace WinQEMU.ViewModels
                         _toolsRuns.Remove((session, port));
                     _ = CheckGuestToolsAsync(session, TimeSpan.FromSeconds(10));
                 }
+            }
+        }
+
+        /// <summary>
+        /// Types the command of GuestTools.LinuxInstallCommand at the guest's keyboard, then gives the installation
+        /// waiting on it ten minutes from now.
+        /// </summary>
+        private async Task TypeToolsCommandAsync(VmConfig target, VmSession session, nint layout, string diagnostic)
+        {
+            _toolsTyping.Add(target);
+            try
+            {
+                SetToolsReport(target, new GuestToolsReport(GuestToolsState.Checking, ShellText.ToolsTypingCommand));
+                await session.TypeAsync(Core.Input.KeyboardText.ToKeystrokes(GuestTools.LinuxInstallCommand + "\n", layout, linuxGuest: true));
+                _toolsTyped[target] = DateTime.UtcNow + TimeSpan.FromMinutes(10);
+                AppendDiagnostic(target, diagnostic);
+            }
+            finally
+            {
+                _toolsTyping.Remove(target);
+                SetToolsReport(target, new GuestToolsReport(GuestToolsState.Checking, ShellText.ToolsSudoPassword));
+            }
+        }
+
+        /// <summary>
+        /// Whether the command typed for the selection's tools can be typed again: the installation is waiting on it.
+        /// Typed where the guest's focus was, it is lost when no terminal had it yet (the desktop took it), and the
+        /// installation then waited ten minutes with nothing to click.
+        /// </summary>
+        public bool CanRetypeGuestToolsCommand =>
+            SelectedVm is { } vm && _toolsTyped.ContainsKey(vm) && !_toolsTyping.Contains(vm);
+
+        /// <summary>Types the selection's tools command again, for the installation waiting on it.</summary>
+        public async Task<string?> RetypeGuestToolsCommandAsync()
+        {
+            if (!CanRetypeGuestToolsCommand || SelectedVm is not { } target || SelectedSession is not { IsRunning: true } session)
+                return null;
+            try
+            {
+                await TypeToolsCommandAsync(target, session, Core.Input.KeyboardText.CurrentLayout(),
+                    "Guest tools: command typed in the guest again.");
+                return null;
+            }
+            catch (Exception ex) when (ex is QmpException or InvalidOperationException or ArgumentException or IOException)
+            {
+                return ex.Message;
             }
         }
 
