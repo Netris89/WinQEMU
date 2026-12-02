@@ -1240,7 +1240,16 @@ invité), `MainWindow.DragOut` et `Controls.GuestDragSource` (côté PC), `VmCon
     depuis un terminal), l'annulation arrêtait la copie de l'autre machine, le résultat s'affichait chez elle, la bande
     Linux restait chez la première et le relâchement du bouton partait vers la mauvaise. La session est retenue du début
     à la fin (`BeginGuestDrag` / `EndGuestDrag`, `_dragSession`). Revérifié : deux glissers de suite depuis Ubuntu, compte
-    rendu dans son journal. Le changement de sélection en cours de glisser lui-même n'est pas reproduit.
+    rendu dans son journal. **Changement de sélection en plein glisser vérifié (02/12/2026)** : `winqemu show Ubuntu`
+    pendant un glisser hors de Fedora test, fichier copié (SHA-256 identique), icône de Fedora restée en place.
+  - *« Échec de l'opération, Erreur non spécifiée » après chaque glisser sauf le premier* (02/12/2026), copie pourtant
+    réussie : `COMException` E_FAIL sans pile, levée par aucun code de WinQEMU (pas d'exception de première chance), sur un
+    fil MTA, 0,2 s après le début du glisser, quand le pointeur traverse la bibliothèque. Aucune quand le glisser contourne
+    la fenêtre de WinQEMU, pas moins avec `AllowDrop` retiré à la liste et à la console : sans doute la gestion du dépôt de
+    la fenêtre XAML par Windows, devant un glisser lancé par le même processus. Rien à corriger de notre côté :
+    `MainWindow.TakeDragDropError` (glisser en cours, hors du fil de l'interface, E_FAIL) l'écrit au journal de la machine
+    au lieu de la barre et de `crash.log`. Vérifié : cinq glissers de suite depuis Fedora test, aucune barre, aucune entrée
+    dans `crash.log`, la ligne au journal des glissers 2 à 5, fichiers copiés.
   - *Noms en collision* : deux noms de l'invité qui donnent un même nom Windows (`Makefile` / `makefile`, `a:b` / `a?b`)
     faisaient échouer toute la récupération sous le premier niveau (« le fichier existe », tout supprimé) et fusionnaient
     deux dossiers au premier niveau. Le second est numéroté, à chaque niveau (`placed`, `taken`), testé

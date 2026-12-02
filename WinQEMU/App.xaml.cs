@@ -104,6 +104,9 @@ namespace WinQEMU
         private void OnUnhandledException(object sender, Microsoft.UI.Xaml.UnhandledExceptionEventArgs e)
         {
             e.Handled = true;
+            // Windows' complaint about a drag out of a guest crossing WinQEMU's window: the machine's log, not here.
+            if (_window?.TakeDragDropError(e.Exception) == true)
+                return;
             WriteCrashLog("Unhandled", e.Exception);
             try
             {

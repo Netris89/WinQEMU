@@ -17,6 +17,31 @@ namespace WinQEMU
     {
         private bool _guestDragBusy;
 
+        /// <summary>The drag on this PC is under way (GuestDragSource.Run has not returned).</summary>
+        private volatile bool _guestDragOnHost;
+
+        /// <summary>
+        /// Takes an error Windows reported while a file dragged out of the guest crossed WinQEMU's own window, instead of
+        /// the error bar. Returns whether it was one.
+        /// </summary>
+        /// <remarks>
+        /// Seen after every drag out of the guest but the first since WinQEMU started (02/12/2026): "Échec de l'opération,
+        /// Erreur non spécifiée", the copy itself fine. A COMException E_FAIL with no stack, which no code of WinQEMU threw
+        /// (no first-chance exception), raised on a thread of the multithreaded apartment, not the UI thread, 0.2 s after
+        /// the drag began, while the pointer crossed WinQEMU's library. None in a drag that went round WinQEMU's window, and
+        /// none fewer with the library's and the console's AllowDrop off: most likely Windows' own drop handling of the XAML
+        /// window (a call from another process, hence that thread), handed a drag started by the same process. Nothing to
+        /// fix on this side, and nothing the user can act on: written to the machine's log.
+        /// </remarks>
+        public bool TakeDragDropError(Exception exception)
+        {
+            if (!_guestDragOnHost || DispatcherQueue.HasThreadAccess
+                || exception is not COMException { HResult: unchecked((int)0x80004005) })
+                return false;
+            _viewModel.AppendDiagnostic($"Drag out of the guest: Windows reported an error over WinQEMU's window ({exception.Message.Split('\n')[0].Trim()}); the drag goes on.");
+            return true;
+        }
+
         private void InitializeGuestDragOut()
         {
             ConsoleHost.GuestDragLeft += button => _ = DragOutOfGuestAsync(button);
@@ -53,6 +78,7 @@ namespace WinQEMU
                 _viewModel.AppendDiagnostic($"Files: {files.Count} item(s) dragged out of the guest, copied to {folder}.");
 
                 bool dropped;
+                _guestDragOnHost = true;
                 try
                 {
                     dropped = GuestDragSource.Run(WinRT.Interop.WindowNative.GetWindowHandle(this), paths,
@@ -60,6 +86,7 @@ namespace WinQEMU
                 }
                 finally
                 {
+                    _guestDragOnHost = false;
                     // Again for a drag that ended without a release (Escape); a second release does no harm.
                     ConsoleHost.ReleaseGuestButton(button);
                 }
