@@ -1248,7 +1248,11 @@ invité), `MainWindow.DragOut` et `Controls.GuestDragSource` (côté PC), `VmCon
     sur Ubuntu : fichier de 4 Go glissé hors de l'invité, tronqué dans l'invité par l'agent pendant la copie ; « La copie a
     échoué dans l'invité : abort.bin a changé pendant la copie », rien dans la destination (la ligne du journal finissait
     par deux points, corrigé).
-  - *Fedora, `%pre`* : une minute au plus pour le nom, au lieu de jusqu'à neuf sans accès aux miroirs. Non vérifié.
+  - *Fedora, `%pre`* : une minute au plus pour le nom, au lieu de jusqu'à neuf sans accès aux miroirs. **Vérifié
+    (02/12/2026)** en lançant le script tel quel dans Fedora test par l'agent (pas une installation entière) : réseau
+    normal, 3 s (deux réponses) ; miroirs injoignables (nom détourné vers une adresse muette dans `/etc/hosts`), 61 s,
+    8 essais de 5 s ; réseau coupé (`nmcli networking off`), 61 s (`nm-online -s` rend la main aussitôt, le démarrage de
+    NetworkManager étant fini ; dans l'installateur il peut attendre jusqu'à 60 s de plus).
   - *Machine du glisser* : chaque étape lisait la machine **sélectionnée** ; changée pendant le glisser (`winqemu show`
     depuis un terminal), l'annulation arrêtait la copie de l'autre machine, le résultat s'affichait chez elle, la bande
     Linux restait chez la première et le relâchement du bouton partait vers la mauvaise. La session est retenue du début
