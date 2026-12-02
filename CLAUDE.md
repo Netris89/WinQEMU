@@ -1218,8 +1218,11 @@ invité), `MainWindow.DragOut` et `Controls.GuestDragSource` (côté PC), `VmCon
     02/12/2026) : un glisser au bouton principal y était annoncé comme un glisser au bouton droit. **Vérifié (02/12/2026)**
     sur Ubuntu, image au pixel, boutons inversés par `SwapMouseButton` le temps de l'essai (glisser scripté au bouton
     physique droit) : deux glissers de suite d'un fichier de 60 Mo vers l'Explorateur, SHA-256 identiques, icône restée
-    en place, « Glissé sur ce PC » ; le second part normalement, donc aucun bouton de l'invité n'est resté enfoncé. Le
-    menu du bouton secondaire, boutons inversés, n'est pas essayé.
+    en place, « Glissé sur ce PC » ; le second part normalement, donc aucun bouton de l'invité n'est resté enfoncé.
+    **Menu du bouton secondaire, boutons inversés : vérifié à la main par l'utilisateur (02/12/2026)**, sur Windows 11,
+    par RDP (TeamViewer envoie le bouton déjà converti : l'inversion ne s'y voit pas) : glisser au bouton physique gauche,
+    « Copier ici » (copie au même SHA-256) puis « Annuler » (rien copié), icône restée en place. Pas sur Ubuntu : le bureau
+    de GNOME ouvre son menu dès l'appui du bouton droit sur une icône, aucun glisser au bouton droit n'y commence.
   - *Dossiers de glisser* (`TempState\DragOut`) : gardés **un jour** et non une heure (une cible lente, dépôt de 50 Go sur
     un dossier réseau, lisait encore quand le glisser suivant les supprimait), purgés **hors du fil de l'interface** et
     aussi au démarrage de WinQEMU (sans glisser suivant, rien n'était jamais supprimé).
@@ -1706,6 +1709,12 @@ Chacun a coûté du temps ; les commentaires du code donnent le détail.
   fenêtre SDL est *DPI-unaware* (mesuré : niveau 0) et devient l'enfant d'une app *per-monitor* (niveau 2) :
   à 150 %, le pointeur de l'invité tombait à une largeur de flèche du curseur affiché, et l'image était
   dessinée aux 2/3 puis réagrandie (floue en « Taille réelle »).
+- **Console noire après un passage de la session en RDP — non corrigé** (vu le 02/12/2026) : Ubuntu démarrée sur l'écran
+  du PC, session reprise par RDP. La fenêtre de QEMU reste à sa place et à la bonne taille, l'invité suit la taille et
+  `screendump` montre son bureau, mais la console est noire, aussi après le retour sur l'écran du PC ; redimensionner n'y
+  change rien. Un QEMU démarré dans la session RDP s'y affiche normalement. Piste non vérifiée : le rendu Direct3D de SDL
+  perd son périphérique au changement d'affichage de la session, et QEMU ne recrée pas son rendu. Contournement :
+  redémarrer la machine.
 - **L'invité suit la taille de la fenêtre** : SDL transmet sa taille comme mode préféré (`set_ui_info`), et
   un invité virtio-gpu l'adopte (Ubuntu : fenêtre 1898×1144 → invité 1898×1144). Avant le correctif DPI,
   cette taille arrivait divisée par 1,5. **SDL garde lui-même les proportions** (bandes noires dans sa
