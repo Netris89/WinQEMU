@@ -434,6 +434,8 @@ courant, et dit pourquoi les autres ne le sont pas.
     instantané, convertir…), copie complète, clone lié, export, chiffrer, déchiffrer, changer le mot de passe. Sur une copie
     jamais démarrée, **fusionner un instantané écrivait dans le disque de l'original** (`qemu-img commit` suit l'en-tête) :
     reproduit puis corrigé (`Merging_a_snapshot_of_a_copy_never_writes_into_the_original`, qui échoue sans l'appel).
+    Vérifié dans l'app : copie de Fedora test jamais démarrée, 4 Mo écrits dans sa superposition, `winqemu snapshot delete` :
+    les données dans le disque de la copie, celui de l'original à la même empreinte SHA-256.
   - Vérifié dans l'app par `winqemu snapshot` sur Fedora test : deux instantanés à chaud, suppression de celui du milieu
     (chaîne relue par `qemu-img info --backing-chain`), restauration, `qemu-img check` propre, redémarrage.
 - **Instantanés automatiques** (`Services.AutoSnapshots`, comme AutoProtect de VMware ; section Instantanés :
