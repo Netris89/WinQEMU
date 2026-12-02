@@ -841,8 +841,12 @@ get-default` y répondait pourtant `graphical.target`). Absents : lien dans la b
   les 10 min comptées depuis la dernière saisie. Vérifié par l'utilisateur (02/12/2026) : commande partie sur le bureau,
   lien affiché, retapée dans le terminal, mot de passe de sudo, agent libéré, bandeau retiré. **Sans agent du tout, vérifié par l'utilisateur (02/12/2026)** : `qemu-guest-agent` retiré de Fedora
   test (qui, sans agent, ignore le bouton d'alimentation : `poweroff`), commande tapée dans le terminal Xfce, sudo, agent
-  réinstallé par `dnf` et actif, module SELinux en place, écriture dans `/home` permise. Non vérifié : un invité
-  réellement installé à la main, ou de la famille Red Hat (liste d'autorisation, de mémoire).
+  réinstallé par `dnf` et actif, module SELinux en place, écriture dans `/home` permise. **Liste d'autorisation simulée
+  dans Fedora test** (`QEMU_GA_ARGS=--allow-rpcs=…` sans `guest-exec`) : l'agent répond « Command guest-exec has been
+  disabled: the command is not allowed », reconnu par `IsExecDisabled`, et la partie de la commande qui libère l'agent
+  le relance avec `--block-rpcs=` vide. **Piège d'essai** : un agent ainsi bridé ne laisse que `guest-file-*` ; le
+  fichier réécrit par lui, puis `poweroff` aussitôt, était perdu (btrfs valide toutes les 30 s) : attendre avant d'éteindre.
+  Non vérifié : un invité réellement installé à la main, ou un vrai RHEL (dont l'unité lit `FILTER_RPC_ARGS`, de mémoire).
 - **Bureau détecté dossier par dossier** : `ls xsessions/*.desktop wayland-sessions/*.desktop` échouait dès qu'un des
   deux dossiers manquait (X11 seul sous Xfce, Wayland seul sous Ubuntu) et l'invité passait pour « sans bureau » : sans
   `spice-vdagent`, il aurait été dit complet à tort.
