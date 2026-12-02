@@ -88,7 +88,9 @@ Installer ne met à jour que vers plus haut.
   ce qui suit sur les bêtas et l'`.appinstaller` décrit ce canal tel qu'il marchait.
 - **Releases GitHub = le paquet du Store et sa licence hors ligne, comme NanaZip** (choix de l'utilisateur, 09/11/2026, à
   partir de 2026.1.4) : `tools/New-GitHubRelease.ps1`, une fois la version publiée par le Store, télécharge `.msix` et
-  licence (`winget download`, compte Entra administrateur), vérifie version et signature du Store, écrit
+  licence (`winget download`, compte Entra administrateur ; **sans interaction depuis le 02/12/2026** : le compte est ajouté
+  à Windows dans E-mail et comptes, « Comptes utilisés par d'autres applications », sans inscrire le PC, et `winget`
+  obtient son jeton tout seul, vérifié avec `--disable-interactivity`), vérifie version et signature du Store, écrit
   `artifacts\github\v<version>\` (fichiers, `SHA256SUMS.txt`, `notes.md`) et **affiche** la commande `gh release create`,
   lancée seulement avec l'accord de l'utilisateur. Installation : `Add-AppxProvisionedPackage -Online -PackagePath …
   -LicensePath …` en administrateur (README). Précédents tiers : NanaZip (paquet + licence), Notepads, Ambie, Energy Star X
