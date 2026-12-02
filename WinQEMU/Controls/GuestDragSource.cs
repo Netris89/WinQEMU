@@ -97,7 +97,11 @@ namespace WinQEMU.Controls
             if (!GetGUIThreadInfo(thread, ref info) || info.Capture == IntPtr.Zero || !GetCursorPos(out var point))
                 return;
             ScreenToClient(info.Capture, ref point);
-            var keys = (GetAsyncKeyState(0x01) < 0 ? MkLButton : 0) | (GetAsyncKeyState(0x02) < 0 ? MkRButton : 0);
+            // MK_LBUTTON is the primary button, GetAsyncKeyState reads the physical ones: swapped in Windows, a drag made
+            // with the primary button was announced as a right-button one.
+            var swapped = GetSystemMetrics(23) != 0; // SM_SWAPBUTTON
+            var keys = (GetAsyncKeyState(swapped ? 0x02 : 0x01) < 0 ? MkLButton : 0)
+                     | (GetAsyncKeyState(swapped ? 0x01 : 0x02) < 0 ? MkRButton : 0);
             PostMessage(info.Capture, 0x0200, (IntPtr)keys, (IntPtr)((point.Y << 16) | (point.X & 0xFFFF))); // WM_MOUSEMOVE
         }
 
@@ -491,6 +495,9 @@ namespace WinQEMU.Controls
 
         [DllImport("user32.dll")]
         private static extern short GetAsyncKeyState(int key);
+
+        [DllImport("user32.dll")]
+        private static extern int GetSystemMetrics(int index);
 
         [DllImport("kernel32.dll")]
         private static extern uint GetCurrentThreadId();

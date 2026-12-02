@@ -1206,7 +1206,12 @@ invité), `MainWindow.DragOut` et `Controls.GuestDragSource` (côté PC), `VmCon
 - **Relecture du code de la 2026.1.5 (13/11/2026), corrigé** :
   - *Boutons de souris inversés dans Windows* : `GetAsyncKeyState` lit les boutons physiques, l'invité avait reçu le bouton
     logique ; un glisser au bouton principal relâchait le bouton droit de l'invité, le gauche restant enfoncé
-    (`SM_SWAPBUTTON` consulté). Non vérifié (boutons non inversés ici).
+    (`SM_SWAPBUTTON` consulté). Même confusion dans le `WM_MOUSEMOVE` posté pour réveiller OLE (`GuestDragSource.Nudge`,
+    02/12/2026) : un glisser au bouton principal y était annoncé comme un glisser au bouton droit. **Vérifié (02/12/2026)**
+    sur Ubuntu, image au pixel, boutons inversés par `SwapMouseButton` le temps de l'essai (glisser scripté au bouton
+    physique droit) : deux glissers de suite d'un fichier de 60 Mo vers l'Explorateur, SHA-256 identiques, icône restée
+    en place, « Glissé sur ce PC » ; le second part normalement, donc aucun bouton de l'invité n'est resté enfoncé. Le
+    menu du bouton secondaire, boutons inversés, n'est pas essayé.
   - *Dossiers de glisser* (`TempState\DragOut`) : gardés **un jour** et non une heure (une cible lente, dépôt de 50 Go sur
     un dossier réseau, lisait encore quand le glisser suivant les supprimait), purgés **hors du fil de l'interface** et
     aussi au démarrage de WinQEMU (sans glisser suivant, rien n'était jamais supprimé).
