@@ -1242,7 +1242,10 @@ invité), `MainWindow.DragOut` et `Controls.GuestDragSource` (côté PC), `VmCon
     dans une console de 1671 x 1202) : mêmes résultats.
   - *Mémoire* : ce que le shell range sur l'objet de données (image du glisser) n'était jamais libéré.
   - *Récupération* : un émetteur qui abandonne au milieu d'un fichier écrit son enregistrement « X » là où l'hôte lit une
-    longueur de morceau ; l'hôte disait « morceau invalide (58…) » au lieu du message de l'invité. Non vérifié.
+    longueur de morceau ; l'hôte disait « morceau invalide (58…) » au lieu du message de l'invité. **Vérifié (02/12/2026)**
+    sur Ubuntu : fichier de 4 Go glissé hors de l'invité, tronqué dans l'invité par l'agent pendant la copie ; « La copie a
+    échoué dans l'invité : abort.bin a changé pendant la copie », rien dans la destination (la ligne du journal finissait
+    par deux points, corrigé).
   - *Fedora, `%pre`* : une minute au plus pour le nom, au lieu de jusqu'à neuf sans accès aux miroirs. Non vérifié.
   - *Machine du glisser* : chaque étape lisait la machine **sélectionnée** ; changée pendant le glisser (`winqemu show`
     depuis un terminal), l'annulation arrêtait la copie de l'autre machine, le résultat s'affichait chez elle, la bande

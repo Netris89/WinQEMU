@@ -1659,7 +1659,7 @@ namespace WinQEMU.ViewModels
                 SetTransferOutcome(target, string.Format(CultureInfo.CurrentCulture, ShellText.DraggedToPc, string.Join(", ", names.Take(3))));
             else
                 SetTransferOutcome(target, ShellText.DragOutCancelled);
-            AppendDiagnostic(target, $"Files: drag out of the guest {(failure is not null ? "failed: " + failure : dropped ? $"dropped ({names.Count} item(s))" : "cancelled")}.");
+            AppendDiagnostic(target, $"Files: drag out of the guest {(failure is not null ? "failed: " + failure.TrimEnd('.') : dropped ? $"dropped ({names.Count} item(s))" : "cancelled")}.");
         }
 
         /// <summary>Stops the copy of a drag that was cancelled.</summary>
