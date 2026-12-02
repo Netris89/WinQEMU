@@ -1230,7 +1230,8 @@ invité), `MainWindow.DragOut` et `Controls.GuestDragSource` (côté PC), `VmCon
     (`_releasedWhileHeld`). **Vérifié (02/12/2026)** sur Ubuntu, image au pixel, glisser scripté : fichier tiré hors de
     l'invité, Échap au-dessus de l'Explorateur, retour sur la console bouton tenu, relâché sur elle ; puis la même chose
     relâchée dehors. Rien de copié, icône en place, et chaque fois le glisser suivant a déposé le fichier de 60 Mo
-    (SHA-256 identique). Non essayé avec l'image mise à l'échelle (couche du pointeur).
+    (SHA-256 identique). Même parcours avec l'image mise à l'échelle (couche du pointeur ; Fedora Xfce, invité 1966 x 1202
+    dans une console de 1671 x 1202) : mêmes résultats.
   - *Mémoire* : ce que le shell range sur l'objet de données (image du glisser) n'était jamais libéré.
   - *Récupération* : un émetteur qui abandonne au milieu d'un fichier écrit son enregistrement « X » là où l'hôte lit une
     longueur de morceau ; l'hôte disait « morceau invalide (58…) » au lieu du message de l'invité. Non vérifié.
