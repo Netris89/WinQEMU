@@ -1570,7 +1570,9 @@ Chacun a coûté du temps ; les commentaires du code donnent le détail.
   exception provoquée sur `WM_QUERYENDSESSION`, WinQEMU mort, « .NET Runtime » 1026). Tous le sont (console cliquée,
   couche du pointeur, fenêtre de dépôt, zone de notification, arrêt de Windows, console figée) : exception signalée
   (`App.Report` : `crash.log` et barre), réponse par défaut à Windows ; vérifié, WinQEMU reste ouvert. Les fils de la
-  surveillance des consoles figées écrivent l'erreur au journal de la machine au lieu de mourir. Ce qui ne se rattrape pas
+  surveillance des consoles figées écrivent l'erreur au journal de la machine au lieu de mourir. De même ce que `Process`
+  appelle sur le pool (fin de QEMU, lignes de sa sortie, rappel de progression de qemu-img) : un rappel de progression qui
+  lève tuait l'hôte de tests (`ProcessRunnerTests`, « Série de tests abandonnée » sans le correctif). Ce qui ne se rattrape pas
   laisse au moins une trace : `crash.log` reçoit aussi « Fatal » (`AppDomain.UnhandledException`) et « Unobserved » (tâche
   lancée sans attente qui a échoué, jusque-là silencieuse).
 - **Un seul ContentDialog à la fois** (`MainWindow.ShowDialogAsync`, seul endroit qui en affiche) : WinUI lève une

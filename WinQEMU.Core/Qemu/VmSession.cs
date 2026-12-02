@@ -1189,7 +1189,15 @@ namespace WinQEMU.Core.Qemu
             if (!line.Contains("warning:", StringComparison.OrdinalIgnoreCase))
                 _lastQemuMessage = line.Trim();
 
-            AppendLog(line);
+            // Called by Process on a thread of the pool, as OnProcessExited: nothing may escape.
+            try
+            {
+                AppendLog(line);
+            }
+            catch (Exception)
+            {
+                // A log subscriber failed: the line is in the session's log already.
+            }
         }
 
         private async Task ConnectQmpAsync(int qmpPort, CancellationToken cancellationToken)
@@ -1353,7 +1361,29 @@ namespace WinQEMU.Core.Qemu
             }
         }
 
+        /// <summary>
+        /// Raised by Process on a thread of the pool: an exception escaping it would end WinQEMU, and every other QEMU with it.
+        /// </summary>
         private void OnProcessExited(object? sender, EventArgs e)
+        {
+            try
+            {
+                HandleProcessExited();
+            }
+            catch (Exception ex)
+            {
+                try
+                {
+                    AppendLog($"After QEMU exited: {ex.GetType().Name}: {ex.Message}");
+                }
+                catch (Exception)
+                {
+                    // Nothing left to tell it to.
+                }
+            }
+        }
+
+        private void HandleProcessExited()
         {
             _processExited?.TrySetResult();
 

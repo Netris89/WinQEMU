@@ -51,7 +51,15 @@ namespace WinQEMU.Core.Qemu
                 if (e.Data is null)
                     return;
                 stdout.AppendLine(e.Data);
-                onOutputLine?.Invoke(e.Data);
+                // On a thread of the pool: an exception from the caller's callback (a progress report) would end the
+                // process, every running QEMU with it. A progress line lost is nothing.
+                try
+                {
+                    onOutputLine?.Invoke(e.Data);
+                }
+                catch (Exception)
+                {
+                }
             };
             process.ErrorDataReceived += (_, e) => { if (e.Data is not null) stderr.AppendLine(e.Data); };
 
