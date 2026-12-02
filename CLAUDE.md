@@ -418,8 +418,19 @@ courant, et dit pourquoi les autres ne le sont pas.
     superposition (absolu sur un autre lecteur). Testé contre qemu-img (échoue avec l'ancien code).
   - *Copies et clones* n'héritent plus des `RetainedImages` de la source, et la libération ne supprime jamais un fichier
     qu'une chaîne nomme encore (seul l'enregistrement périmé part).
-  - **Limite connue, non corrigée** : les superpositions des instantanés à chaud nomment leur base par chemin **absolu**
-    (QEMU l'écrit ainsi) ; une bibliothèque **copiée** ailleurs et gardée à l'ancien endroit lit encore l'ancienne base.
+  - **Base des superpositions réécrite d'après le descripteur au démarrage** (`Qemu.BackingNames`, 02/12/2026) : QEMU
+    écrit la base d'une superposition d'instantané à chaud en chemin **absolu**, et c'est cet en-tête que suivent QEMU et
+    qemu-img. Une bibliothèque **copiée** ailleurs lisait les images de l'original ; **déplacée** sur un autre lecteur, elle
+    ne démarrait plus. Avant chaque démarrage (`VmSession.StartAsync`, avant même la lecture des niveaux chiffrés), chaque
+    superposition, des chaînes comme des images conservées, est rebasée (`rebase -u`, en-tête seul) sur l'image que le
+    descripteur met dessous : nom **relatif** si elle est dans le dossier de la machine, absolu sinon (une image attachée
+    d'ailleurs reste où elle est). Rien n'est réécrit si l'en-tête le dit déjà ; un en-tête sans base n'est jamais complété ;
+    un échec (image tenue par un clone lié en marche) est dit au journal, le démarrage continue. Une machine chiffrée lit son
+    seul niveau du haut pour la clé (`OpenAsync` topOnly : sa base peut manquer). Testé contre qemu-img et qemu-io
+    (`BackingNameTests` : bibliothèque déplacée, copiée puis original modifié, base hors du dossier, seconde passe sans effet) ;
+    vérifié dans l'app sur une copie de Fedora test : en-tête `E:\VMs\Fedora test\disk0.qcow2` → `disk0.qcow2`, chaîne
+    entière dans le dossier de la copie. **Reste** : une copie jamais démarrée, clonée ou exportée telle quelle, lit encore
+    l'original (convert suit l'en-tête).
   - Vérifié dans l'app par `winqemu snapshot` sur Fedora test : deux instantanés à chaud, suppression de celui du milieu
     (chaîne relue par `qemu-img info --backing-chain`), restauration, `qemu-img check` propre, redémarrage.
 - **Instantanés automatiques** (`Services.AutoSnapshots`, comme AutoProtect de VMware ; section Instantanés :

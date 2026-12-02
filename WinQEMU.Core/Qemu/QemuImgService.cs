@@ -297,8 +297,12 @@ namespace WinQEMU.Core.Qemu
         /// which is what committing the old base into it guarantees.
         /// </summary>
         public Task RebaseUnsafeAsync(string path, string backingFile, DiskFormat backingFormat, CancellationToken cancellationToken = default) =>
+            RebaseUnsafeAsync(path, backingFile, FormatName(backingFormat), cancellationToken);
+
+        /// <param name="backingFormat">As qemu-img names it ("qcow2", "raw", "vmdk"…): what qemu-img info reported for the base.</param>
+        public Task RebaseUnsafeAsync(string path, string backingFile, string backingFormat, CancellationToken cancellationToken = default) =>
             // -u leaves the backing closed, and naming a key for a level it does not open fails: the top's key only.
-            RunOnImageAsync(path, true, cancellationToken, new[] { "rebase", "-u", "-b", backingFile, "-F", FormatName(backingFormat) });
+            RunOnImageAsync(path, true, cancellationToken, new[] { "rebase", "-u", "-b", backingFile, "-F", backingFormat });
 
         public Task DeleteOfflineSnapshotAsync(string path, string name, CancellationToken cancellationToken = default) =>
             RunOnImageAsync(path, false, cancellationToken, new[] { "snapshot", "-d", name });

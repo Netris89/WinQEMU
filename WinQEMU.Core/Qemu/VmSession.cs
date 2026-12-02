@@ -134,6 +134,10 @@ namespace WinQEMU.Core.Qemu
                 var sharesPort = ReserveLoopbackPort();
                 FileDropPort = ReserveLoopbackPort();
                 var executable = _installation.GetSystemBinary(Config.Architecture);
+                // Before anything opens the chains (the key's levels included): an overlay whose header still names an
+                // image elsewhere (a copied or moved library) would read it. See BackingNames.
+                await BackingNames.RepairAsync(Config, new QemuImgService(_installation).WithKey(DiskKey), AppendLog, cancellationToken)
+                    .ConfigureAwait(false);
                 var diskKey = await PrepareDiskKeyAsync(cancellationToken).ConfigureAwait(false);
                 keyPipe = diskKey?.Pipe;
                 var arguments = QemuArgumentBuilder.Build(Config, _installation, qmpPort, clipboardPort, GuestAgentPort, sharesPort, _networkPorts,

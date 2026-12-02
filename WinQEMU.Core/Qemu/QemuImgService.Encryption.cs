@@ -72,7 +72,8 @@ namespace WinQEMU.Core.Qemu
             if (Key is null)
                 return new ImageArgument(path, false, null);
 
-            var (levels, format) = await ReadChainAsync(path, cancellationToken).ConfigureAwait(false);
+            // The image alone when only its own key is wanted: its base may be missing (BackingNames repairs exactly that).
+            var (levels, format) = await ReadChainAsync(path, cancellationToken, wholeChain: !topOnly).ConfigureAwait(false);
             if (!levels.Contains(true))
                 return new ImageArgument(path, false, null);
             if (!string.Equals(format, "qcow2", StringComparison.OrdinalIgnoreCase))
@@ -108,14 +109,21 @@ namespace WinQEMU.Core.Qemu
         public async Task<bool> IsEncryptedAsync(string path, CancellationToken cancellationToken = default) =>
             (await GetEncryptedLevelsAsync(path, cancellationToken).ConfigureAwait(false)).FirstOrDefault();
 
-        private async Task<(IReadOnlyList<bool> Levels, string Format)> ReadChainAsync(string path, CancellationToken cancellationToken)
+        private async Task<(IReadOnlyList<bool> Levels, string Format)> ReadChainAsync(string path, CancellationToken cancellationToken,
+            bool wholeChain = true)
         {
-            var result = await RunAsync(new[] { "info", "--output=json", "--force-share", "--backing-chain", path }, cancellationToken)
-                .ConfigureAwait(false);
+            var arguments = wholeChain
+                ? new[] { "info", "--output=json", "--force-share", "--backing-chain", path }
+                : new[] { "info", "--output=json", "--force-share", path };
+            var result = await RunAsync(arguments, cancellationToken).ConfigureAwait(false);
             using var document = JsonDocument.Parse(result.StandardOutput);
             var levels = new List<bool>();
             var format = "unknown";
-            foreach (var image in document.RootElement.EnumerateArray())
+            // --backing-chain gives an array, a single image an object.
+            var images = document.RootElement.ValueKind == JsonValueKind.Array
+                ? document.RootElement.EnumerateArray().ToList()
+                : new List<JsonElement> { document.RootElement };
+            foreach (var image in images)
             {
                 if (levels.Count == 0 && image.TryGetProperty("format", out var top))
                     format = top.GetString() ?? format;
