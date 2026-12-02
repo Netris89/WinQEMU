@@ -238,6 +238,46 @@ Elles viennent de l'hyperviseur, pas de QEMU ni de WinQEMU :
 
 Les choix d'architecture et les pièges de plateforme rencontrés sont détaillés dans [`CLAUDE.md`](CLAUDE.md).
 
+## Comment WinQEMU est développé
+
+WinQEMU est écrit avec un agent de programmation, [Claude Code](https://claude.com/claude-code), qui écrit la quasi
+totalité du code. Cette section dit clairement qui est derrière et comment le code est vérifié.
+
+**L'auteur.** Je travaille dans l'informatique et l'administration de systèmes depuis bientôt neuf ans, avec des
+hyperviseurs (VMware, Hyper-V, QEMU) au quotidien. Je ne suis pas développeur de métier : avant WinQEMU, j'avais
+quelques connaissances théoriques de C# et .NET, sans pratique, et aucune de WinUI 3. J'ai lancé WinQEMU par
+conviction : Windows mérite une application de virtualisation libre aussi confortable que les commerciales, et QEMU
+mérite d'y être mieux connu. Rien de ce que j'avais trouvé jusqu'ici ne me satisfaisait.
+
+**Qui décide quoi.** Je décide de ce que fait WinQEMU et de son comportement : les fonctionnalités, leurs limites, les
+choix d'architecture (console intégrée, canal du presse-papiers, Store comme canal de distribution…) et ce qui n'est
+pas fait (QEMU jamais embarqué ni téléchargé, aucun pilote dans la version du Store). L'agent propose, explique ses
+raisons et réalise ; les choix sont consignés dans [`CLAUDE.md`](CLAUDE.md), chacun avec sa raison.
+
+**Comment le code est vérifié.** Je ne relis pas le code ligne à ligne. Il est jugé sur son comportement, vérifié de
+plusieurs façons :
+
+- **Tests automatiques** : plus de 750 tests xUnit du cœur (`WinQEMU.Core.Tests`), dont certains contre le vrai
+  `qemu-img` (chaînes d'instantanés, clones liés, chiffrement, sûreté de l'import). Toute correction de la ligne de
+  commande de QEMU s'accompagne d'un test.
+- **Essais dans la vraie application, sur de vrais invités** : chaque fonctionnalité est essayée dans WinQEMU même, sur
+  des invités Ubuntu, Debian, Fedora, openSUSE et Windows 11, avant d'être considérée comme faite. Les copies sont
+  comparées par SHA-256, les installations automatiques menées du début à la fin, l'état du clavier et de la souris
+  relu dans l'invité. Ce qui n'a pas pu être vérifié est écrit comme tel.
+- **Relectures de tout le code** : le code est relu régulièrement dans son ensemble, à la recherche de problèmes de
+  sécurité (ce qu'un invité ou un fichier importé peut atteindre sur ce PC), de pertes de données (coupure de courant,
+  opération interrompue, modifications simultanées) et de défauts de concurrence. Les relectures de novembre 2026 ont
+  par exemple retiré tous les canaux entre WinQEMU et QEMU de l'adresse qu'un invité peut joindre, et rendu
+  l'écriture des descripteurs et des réglages sûre en cas de coupure de courant.
+- **Contrôles de publication** : un workflow GitHub compile et teste chaque étiquette de version ; Microsoft certifie
+  chaque version du Store ; le paquet publié est essayé dans Windows Sandbox avant sa release GitHub.
+
+**Maintenance.** Chaque choix de conception, et chaque piège rencontré (avec le symptôme qui l'a révélé), est consigné
+dans [`CLAUDE.md`](CLAUDE.md), pour qu'une correction ne soit pas défaite plus tard, par une personne ou par un agent.
+Les commentaires du code expliquent *pourquoi* plutôt que *quoi*. WinQEMU est un logiciel libre sous GPL : relectures,
+signalements et contributions de développeurs expérimentés sont les bienvenus, et sont le meilleur moyen de le faire
+durer.
+
 ## Licence
 
 Copyright © 2026 troposteff.

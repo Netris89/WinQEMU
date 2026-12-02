@@ -236,6 +236,44 @@ They come from the hypervisor, not from QEMU or WinQEMU:
 Architecture decisions and the platform pitfalls met along the way are described, in French, in
 [`CLAUDE.md`](CLAUDE.md).
 
+## How WinQEMU is developed
+
+WinQEMU is written with an AI coding agent, [Claude Code](https://claude.com/claude-code), which writes nearly all of
+the code. This section says plainly who is behind it and how the code is checked.
+
+**The author.** I have been working in IT and system administration for almost nine years, with hypervisors (VMware,
+Hyper-V, QEMU) as part of my daily work. I am not a professional developer: before WinQEMU I had some theoretical
+knowledge of C# and .NET, but no practice, and none of WinUI 3. I started WinQEMU out of conviction: Windows deserves
+an open source virtualization application as comfortable as the commercial ones, and QEMU deserves to be better known
+there. Nothing I had found so far satisfied me.
+
+**Who decides what.** I decide what WinQEMU does and how it behaves: the features, their limits, the architecture
+choices (the integrated console, the clipboard channel, the Store as the distribution channel…) and what is not done
+(QEMU is never bundled or downloaded, no driver in the Store version). The agent proposes, explains its reasons and
+implements; the choices are recorded in [`CLAUDE.md`](CLAUDE.md) with the reason for each.
+
+**How the code is checked.** I do not review the code line by line. It is judged by its behaviour, which is checked
+in several ways:
+
+- **Automated tests**: over 750 xUnit tests of the core (`WinQEMU.Core.Tests`), some of them against the real
+  `qemu-img` (snapshot chains, linked clones, encryption, import safety). Every fix to the QEMU command line comes with
+  a test.
+- **Checks in the real application, on real guests**: every feature is tried in WinQEMU itself on Ubuntu, Debian,
+  Fedora, openSUSE and Windows 11 guests before it is considered done. Copies are compared by SHA-256, unattended
+  installations are run from start to finish, keyboard and mouse state is read back inside the guest. What could not
+  be verified is written down as such.
+- **Whole-code reviews**: the code base is reviewed periodically as a whole, looking for security problems (what a
+  guest or an imported file can reach on the host), data loss (power cuts, interrupted operations, concurrent
+  changes) and concurrency bugs. The reviews of November 2026, for example, moved every channel between WinQEMU and
+  QEMU off the address a guest can reach and made descriptor and settings writes safe against power loss.
+- **Release checks**: a GitHub workflow builds and tests every version tag; Microsoft certifies every Store version;
+  the published package is tried in Windows Sandbox before its GitHub release.
+
+**Maintainability.** Every design decision, and every pitfall met along the way (with the symptom that revealed it),
+is recorded in [`CLAUDE.md`](CLAUDE.md), so that a fix is not undone later, by a person or by an agent. The code
+comments explain *why* rather than *what*. WinQEMU is free software under the GPL: reviews, bug reports and
+contributions from experienced developers are very welcome, and are the best way to make it last.
+
 ## License
 
 Copyright © 2026 troposteff.
