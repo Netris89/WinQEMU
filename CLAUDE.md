@@ -925,7 +925,8 @@ Fedora) : image 1966 × 1524 et fichier (`FileDrop`) du même PNG, menu volant a
   l'ouverture de session, restait en 668 x 559. En « Ajuster », une console garée ou cachée reçoit la taille qu'aurait son
   panneau : celle du Résumé, qui occupe la même place, moins la barre de la console (`HiddenPanelSize`), et la suit quand
   le Résumé change de taille. Vérifié : Fedora test démarrée depuis le Résumé, invité en 1966 x 1524, la taille du
-  panneau, image non mise à l'échelle dans la console.
+  panneau, image non mise à l'échelle dans la console. Ubuntu (GNOME, suit la fenêtre) démarrée depuis le Résumé : 1966 x
+  1524, puis WinQEMU rétréci, Résumé toujours affiché : 1571 x 1160, la taille de la console une fois affichée.
 - **Fermer avec des machines en marche** : « Laisser en arrière-plan » (par défaut), « Arrêter et quitter » (ACPI pour
   toutes, progression, « Éteindre maintenant » pour celles qui ne répondent pas), « Annuler ». En arrière-plan la
   fenêtre est seulement cachée (`AppWindow.Hide`) : les consoles restent ses enfants, rien à retrouver au retour.
