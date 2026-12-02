@@ -275,8 +275,8 @@ plusieurs façons :
 **Maintenance.** Chaque choix de conception, et chaque piège rencontré (avec le symptôme qui l'a révélé), est consigné
 dans [`CLAUDE.md`](CLAUDE.md), pour qu'une correction ne soit pas défaite plus tard, par une personne ou par un agent.
 Les commentaires du code expliquent *pourquoi* plutôt que *quoi*. WinQEMU est un logiciel libre sous GPL : relectures,
-signalements et contributions de développeurs expérimentés sont les bienvenus, et sont le meilleur moyen de le faire
-durer.
+signalements et contributions sont les bienvenus, et sont le meilleur moyen de le faire durer.
+[`CONTRIBUTING.md`](CONTRIBUTING.md) (en anglais) explique comment compiler, tester et proposer une modification.
 
 ## Licence
 

@@ -272,7 +272,8 @@ in several ways:
 **Maintainability.** Every design decision, and every pitfall met along the way (with the symptom that revealed it),
 is recorded in [`CLAUDE.md`](CLAUDE.md), so that a fix is not undone later, by a person or by an agent. The code
 comments explain *why* rather than *what*. WinQEMU is free software under the GPL: reviews, bug reports and
-contributions from experienced developers are very welcome, and are the best way to make it last.
+contributions are very welcome, and are the best way to make it last. [`CONTRIBUTING.md`](CONTRIBUTING.md) explains how
+to build, test and send a change.
 
 ## License
 
