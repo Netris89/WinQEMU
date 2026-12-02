@@ -1561,8 +1561,10 @@ Chacun a coûté du temps ; les commentaires du code donnent le détail.
 
 - **Dernier recours : `App.OnUnhandledException`** (relecture du 14/11/2026). Un gestionnaire d'événement est `async void` :
   ce qui lui échappe tuait WinQEMU, donc QEMU avec lui (coupure de courant pour chaque invité, pour un bouton raté).
-  L'exception est marquée traitée, écrite dans `crash.log` à côté des réglages, et montrée dans la barre d'erreur. Non
-  vérifié en provoquant une vraie exception.
+  L'exception est marquée traitée, écrite dans `crash.log` à côté des réglages, et montrée dans la barre d'erreur.
+  **Vérifié (02/12/2026)** par une exception provoquée dans un gestionnaire de clic (code temporaire, jamais commité),
+  levée aussitôt puis après un `await` : WinQEMU reste ouvert, les deux dans `crash.log`, « Échec de l'opération » et le
+  message dans la barre. Ne couvre pas une exception levée sur un fil du pool sans retour au fil de l'interface.
 - **Un seul ContentDialog à la fois** (`MainWindow.ShowDialogAsync`, seul endroit qui en affiche) : WinUI lève une
   `COMException` au second. Un résultat affiché après une longue attente (outils invités, copie, mot de passe de la
   machine suivante d'un dossier) rencontrait le dialogue ouvert entre-temps, et la console revenait par-dessus. Chacun
