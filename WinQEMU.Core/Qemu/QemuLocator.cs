@@ -77,9 +77,16 @@ namespace WinQEMU.Core.Qemu
                     ? x64
                     : binaries.Values.First();
 
+                // Not run at all: it would show sdl2-compat's error box (QemuLibraries).
+                if (QemuLibraries.MissesSdl3(directory))
+                {
+                    rejected.Add(new RejectedQemuCandidate(directory, PlatformText.LocatorSdl3Missing));
+                    continue;
+                }
+
                 // One that does not run (a DLL missing from an old install) is passed over: taken because its files were
                 // there, it hid a working QEMU further down the list, and read as having no WHPX.
-                var (version, blocked) = await ProbeVersionAsync(primary, cancellationToken).ConfigureAwait(false);
+                var (version, blocked, exitCode) = await ProbeVersionAsync(primary, cancellationToken).ConfigureAwait(false);
                 if (blocked)
                 {
                     rejected.Add(new RejectedQemuCandidate(directory, PlatformText.LocatorBlockedByAppControl, BlockedByAppControl: true));
@@ -87,7 +94,9 @@ namespace WinQEMU.Core.Qemu
                 }
                 if (version is null)
                 {
-                    rejected.Add(new RejectedQemuCandidate(directory, PlatformText.LocatorDoesNotRun));
+                    rejected.Add(new RejectedQemuCandidate(directory, exitCode is { } code && QemuLibraries.IsLoaderExitCode(code)
+                        ? string.Format(PlatformText.LocatorLibraryNotLoaded, $"0x{code:X8}")
+                        : PlatformText.LocatorDoesNotRun));
                     continue;
                 }
 
@@ -201,8 +210,8 @@ namespace WinQEMU.Core.Qemu
         /// </summary>
         private static readonly TimeSpan ProbeTimeout = TimeSpan.FromSeconds(10);
 
-        /// <returns>The version, or null; and whether Windows refused to run it (<see cref="AppControl"/>).</returns>
-        private static async Task<(string? Version, bool Blocked)> ProbeVersionAsync(string systemBinary, CancellationToken cancellationToken)
+        /// <returns>The version, or null; whether Windows refused to run it (<see cref="AppControl"/>); and how it exited.</returns>
+        private static async Task<(string? Version, bool Blocked, int? ExitCode)> ProbeVersionAsync(string systemBinary, CancellationToken cancellationToken)
         {
             try
             {
@@ -210,17 +219,17 @@ namespace WinQEMU.Core.Qemu
                 var result = await ProcessRunner.RunAsync(systemBinary, new[] { "--version" }, timeout.Token)
                     .ConfigureAwait(false);
                 if (AppControl.IsBlockedExitCode(result.ExitCode))
-                    return (null, true);
+                    return (null, true, result.ExitCode);
                 var match = Regex.Match(result.StandardOutput, @"version\s+([0-9]+(?:\.[0-9]+)*)");
-                return (match.Success ? match.Groups[1].Value : null, false);
+                return (match.Success ? match.Groups[1].Value : null, false, result.ExitCode);
             }
             catch (Exception ex) when (AppControl.IsBlockedStart(ex))
             {
-                return (null, true);
+                return (null, true, null);
             }
             catch
             {
-                return (null, false);
+                return (null, false, null);
             }
         }
 

@@ -130,4 +130,6 @@
   <data name="LocatorBlockedByAppControl" xml:space="preserve"><value>QEMU is installed here, but Windows refuses to run it: Smart App Control (or an application control policy) blocks its files, which are not signed by a publisher Windows recognises.</value></data>
   <data name="SessionBlockedByAppControl" xml:space="preserve"><value>Windows refused to run QEMU: Smart App Control (or an application control policy) blocked one of its files. No virtual machine can start while it does.</value></data>
   <data name="QemuImgBlockedByAppControl" xml:space="preserve"><value>Windows refused to run qemu-img: Smart App Control (or an application control policy) blocked one of its files.</value></data>
+  <data name="LocatorSdl3Missing" xml:space="preserve"><value>QEMU is there but cannot start: its SDL2.dll is sdl2-compat, which needs SDL3.dll, and SDL3.dll is not in this folder. Copy a 64-bit SDL3.dll (SDL 3.2.12 or later, from libsdl.org) into this folder, or install the previous QEMU installer.</value></data>
+  <data name="LocatorLibraryNotLoaded" xml:space="preserve"><value>QEMU is there but cannot start: Windows could not load one of its DLLs ({0}). The installation is incomplete or damaged: reinstall QEMU.</value></data>
 </root>

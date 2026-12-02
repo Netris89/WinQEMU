@@ -228,6 +228,16 @@ Installer ne met à jour que vers plus haut.
 - ARM64 : BIOS et disques SATA/IDE refusés par `Validate` (écran vide, ou QEMU arrêté faute de bus `ide.N`).
 - Détection de QEMU : un dossier dont `qemu-system --version` ne répond pas est écarté (il masquait un QEMU valide plus
   loin), et un dossier choisi dans les Paramètres qui n'existe plus est dit.
+- **QEMU dont une DLL manque** (issue 5, 02/12/2026 : installateur weilnetz du 01/12/2026, QEMU 11.1.90) : son `SDL2.dll`
+  est **sdl2-compat** (SDL 2 au-dessus de SDL 3), livré sans `SDL3.dll`. sdl2-compat charge `SDL3.dll` dans son `DllMain` et,
+  faute de le trouver, affiche lui-même « Failed loading SDL3 library. » (`MessageBoxA`, rien ne le désactive) puis fait
+  échouer le chargement : la sonde de version montrait cette boîte puis l'erreur de Windows, et WinQEMU disait seulement
+  « ne s'exécute pas ». Désormais un tel dossier (nom de produit « Simple DirectMedia Layer 2.0 wrapper », `SDL3.dll`
+  introuvable dans le dossier, System32, Windows ni PATH) est écarté **sans lancer QEMU**, en disant quoi faire
+  (`QemuLibraries.MissesSdl3`) ; une sonde qui sort sur un code du chargeur (0xC0000135, 0xC0000142…) dit qu'une DLL ne se
+  charge pas. Vérifié par la détection réelle sur un dossier avec un faux sdl2-compat (DLL .NET portant ce nom de produit),
+  puis le même avec un `SDL3.dll`. L'installateur n'a pas été ouvert : son lancement, même sans élévation, a été refusé
+  pendant l'essai, et il n'y a pas de 7-Zip ici ; le contenu fautif est tiré du rapport et des sources de sdl2-compat.
 
 ## Préparer ce PC (`Dialogs.ReadinessDialog`)
 

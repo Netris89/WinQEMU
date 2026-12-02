@@ -130,4 +130,6 @@
   <data name="LocatorBlockedByAppControl" xml:space="preserve"><value>QEMU est installé ici, mais Windows refuse de l'exécuter : Smart App Control (ou une stratégie de contrôle des applications) bloque ses fichiers, qui ne sont pas signés par un éditeur que Windows reconnaît.</value></data>
   <data name="SessionBlockedByAppControl" xml:space="preserve"><value>Windows a refusé d'exécuter QEMU : Smart App Control (ou une stratégie de contrôle des applications) a bloqué l'un de ses fichiers. Aucune machine virtuelle ne peut démarrer tant qu'il le fait.</value></data>
   <data name="QemuImgBlockedByAppControl" xml:space="preserve"><value>Windows a refusé d'exécuter qemu-img : Smart App Control (ou une stratégie de contrôle des applications) a bloqué l'un de ses fichiers.</value></data>
+  <data name="LocatorSdl3Missing" xml:space="preserve"><value>QEMU est là mais ne peut pas démarrer : son SDL2.dll est sdl2-compat, qui a besoin de SDL3.dll, absent de ce dossier. Copiez un SDL3.dll 64 bits (SDL 3.2.12 ou plus récent, sur libsdl.org) dans ce dossier, ou installez l'installateur précédent de QEMU.</value></data>
+  <data name="LocatorLibraryNotLoaded" xml:space="preserve"><value>QEMU est là mais ne peut pas démarrer : Windows n'a pas pu charger l'une de ses DLL ({0}). L'installation est incomplète ou abîmée : réinstallez QEMU.</value></data>
 </root>
