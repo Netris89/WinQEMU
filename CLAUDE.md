@@ -1227,7 +1227,10 @@ invité), `MainWindow.DragOut` et `Controls.GuestDragSource` (côté PC), `VmCon
     sur Ubuntu : `…/user@1000.service/app.slice/run-….service`, glisser pris.
   - *Retrait de la bande attendu* avant d'autoriser le glisser suivant (le canal de l'agent n'a qu'un client).
   - *Échap puis retour sur la console, bouton tenu* : SDL reprenait un appui que personne ne relâchait
-    (`_releasedWhileHeld`). Non vérifié.
+    (`_releasedWhileHeld`). **Vérifié (02/12/2026)** sur Ubuntu, image au pixel, glisser scripté : fichier tiré hors de
+    l'invité, Échap au-dessus de l'Explorateur, retour sur la console bouton tenu, relâché sur elle ; puis la même chose
+    relâchée dehors. Rien de copié, icône en place, et chaque fois le glisser suivant a déposé le fichier de 60 Mo
+    (SHA-256 identique). Non essayé avec l'image mise à l'échelle (couche du pointeur).
   - *Mémoire* : ce que le shell range sur l'objet de données (image du glisser) n'était jamais libéré.
   - *Récupération* : un émetteur qui abandonne au milieu d'un fichier écrit son enregistrement « X » là où l'hôte lit une
     longueur de morceau ; l'hôte disait « morceau invalide (58…) » au lieu du message de l'invité. Non vérifié.
