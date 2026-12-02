@@ -131,7 +131,14 @@ Installer ne met à jour que vers plus haut.
   reconnu (`Qemu.AppControl` : sortie `0xC0E90002` ou `0xC0000428`, démarrage refusé 4551 ou 577) à la détection
   (`QemuDetectionResult.BlockedByAppControl`), au démarrage d'une machine et par qemu-img : bandeau « QEMU bloqué par
   Windows » et « Que faire… », « Préparer ce PC » qui l'explique sans proposer de l'installer. Vérifié dans l'app avec un
-  faux QEMU qui sort en `0xC0E90002` (réglages remis ensuite) ; pas encore sous un vrai Smart App Control.
+  faux QEMU qui sort en `0xC0E90002` (réglages remis ensuite). **Sous un vrai Smart App Control (Sandbox, 02/12/2026), la
+  2026.1.7 du Store disait encore « ne s'exécute pas »** : lancé depuis le paquet, sans mode d'erreur, le QEMU refusé ne sort
+  pas, Windows (csrss) affiche « qemu-img.exe - Image incorrecte » et le processus attend un clic ; la détection abandonnait
+  au bout de 10 s. `Program.Main` pose `SEM_FAILCRITICALERRORS` (`AppControl.FailLoaderErrorsInChildren`), hérité par tout
+  QEMU : mesuré dans le Sandbox sur le même qemu-img, mode 0 → toujours là après 15 s, mode 1 → `0xC0E90002` en 89 ms ;
+  mode relu sur le WinQEMU déployé (`NtQueryInformationProcess` classe 12, valeur stockée inversée). Pas revu dans
+  l'interface sous Smart App Control (seul un paquet signé par le Store y tourne). **Piloter le Sandbox par `wsb`**
+  (`start --config`, `connect`, `exec -r ExistingLogin`, `stop`) : rouvrir un `.wsb` laissait des instances bloquées.
 - **Microsoft Store : le seul canal**, produit `9NTWD738Z396`, publié (2026.1.4 au 09/11/2026 ; choix de l'utilisateur,
   plutôt que SignPath : éditeur affiché troposteff, mises à jour par le Store). `packaging/store/` (fiche FR/EN, notes de
   certification, étapes), `PRIVACY.md` (exigée par la capacité micro). Captures de la fiche : `docs/images/summary-*`,

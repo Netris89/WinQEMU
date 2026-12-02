@@ -35,6 +35,8 @@ namespace WinQEMU
                 return 0;
             }
 
+            // Before QEMU is first probed: a QEMU refused by Smart App Control must exit, not wait behind an error box.
+            Core.Qemu.AppControl.FailLoaderErrorsInChildren();
             ApplyLanguage(Core.Services.AppSettings.Load().Language);
             // The winqemu command starting WinQEMU while it was still starting: no window for that one either.
             main.Activated += (_, e) =>

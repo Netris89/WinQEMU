@@ -24,6 +24,16 @@ namespace WinQEMU.Core.Tests
             Assert.False(AppControl.IsBlockedExitCode(exitCode));
 
         [Fact]
+        public void LoaderErrorsFailInsteadOfShowingABox()
+        {
+            AppControl.FailLoaderErrorsInChildren();
+            Assert.Equal(1u, GetErrorMode() & 1u); // SEM_FAILCRITICALERRORS, inherited by what WinQEMU starts
+        }
+
+        [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+        private static extern uint GetErrorMode();
+
+        [Fact]
         public void ExecutableRefusedAtStartIsABlock()
         {
             Assert.True(AppControl.IsBlockedStart(new Win32Exception(4551)));

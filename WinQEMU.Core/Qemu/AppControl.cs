@@ -29,5 +29,25 @@ namespace WinQEMU.Core.Qemu
         /// <summary>Whether starting a process failed because code integrity refused the executable.</summary>
         public static bool IsBlockedStart(Exception exception) =>
             exception is Win32Exception { NativeErrorCode: StartRefusedByPolicy or StartRefusedHash };
+
+        /// <summary>
+        /// Makes every process this one starts (QEMU, qemu-img) fail at once when Windows refuses one of its DLLs, instead
+        /// of showing a box and waiting. The error mode is inherited, and WinQEMU started from the Start menu has none: a
+        /// refused DLL then brought up "qemu-img.exe - Bad Image" (a hard-error box drawn by csrss) and the process waited
+        /// for a click, its threads in LpcReply. The probe gave up after 10 s and WinQEMU said QEMU "does not run" instead
+        /// of blocked by Smart App Control; a machine's start would have waited the same way. With SEM_FAILCRITICALERRORS
+        /// the same qemu-img exits with 0xC0E90002 in 0.1 s (both measured in Windows Sandbox, 02/12/2026).
+        /// </summary>
+        public static void FailLoaderErrorsInChildren()
+        {
+            const uint SemFailCriticalErrors = 0x0001;
+            SetErrorMode(GetErrorMode() | SemFailCriticalErrors);
+        }
+
+        [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+        private static extern uint SetErrorMode(uint mode);
+
+        [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+        private static extern uint GetErrorMode();
     }
 }
