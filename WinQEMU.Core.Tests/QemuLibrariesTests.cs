@@ -23,9 +23,11 @@ namespace WinQEMU.Core.Tests
             {
                 // No SDL2.dll: nothing to say.
                 Assert.False(QemuLibraries.MissesSdl3(folder));
-                // A real SDL 2 (this PC's QEMU), when there is one: not sdl2-compat.
+                // A real SDL 2 (this PC's QEMU), when there is one: not sdl2-compat. The CI's QEMU, installed by
+                // Chocolatey, is weilnetz's of 01/12/2026, whose SDL2.dll *is* sdl2-compat (issue 5): that one is left out.
                 var realSdl2 = @"C:\Program Files\qemu\SDL2.dll";
-                if (File.Exists(realSdl2))
+                if (File.Exists(realSdl2)
+                    && !QemuLibraries.NeedsSdl3(System.Diagnostics.FileVersionInfo.GetVersionInfo(realSdl2).ProductName))
                 {
                     File.Copy(realSdl2, Path.Combine(folder, "SDL2.dll"));
                     Assert.False(QemuLibraries.MissesSdl3(folder));
