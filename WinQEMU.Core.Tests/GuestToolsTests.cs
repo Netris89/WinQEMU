@@ -33,6 +33,19 @@ public sealed class GuestToolsTests : IDisposable
         }
     }
 
+    [Theory]
+    // The user's openSUSE: ISO taken out, box left ticked, booting its disk.
+    [InlineData(true, null, true)]
+    [InlineData(true, @"E:\ISO\openSUSE.iso", false)]
+    [InlineData(false, @"E:\ISO\openSUSE.iso", true)]
+    [InlineData(false, null, true)]
+    public void Tools_are_checked_unless_the_machine_boots_an_iso(bool bootFromIso, string? iso, bool checks)
+    {
+        var config = new VmConfig { Name = "t", GuestOs = "linux", BootFromIso = bootFromIso, IsoPath = iso };
+
+        Assert.Equal(checks, GuestTools.ShouldCheck(config));
+    }
+
     // What the Linux check prints: "present" (spice-vdagent), "headless" (no desktop), "perl".
     [Theory]
     [InlineData("present\nperl\n", GuestToolsState.Complete, null)]
@@ -109,7 +122,7 @@ public sealed class GuestToolsTests : IDisposable
     public void Tools_are_looked_at_only_in_an_installed_system()
     {
         Assert.True(GuestTools.ShouldCheck(new VmConfig { GuestOs = "ubuntu" }));
-        Assert.False(GuestTools.ShouldCheck(new VmConfig { GuestOs = "ubuntu", BootFromIso = true }));
+        Assert.False(GuestTools.ShouldCheck(new VmConfig { GuestOs = "ubuntu", BootFromIso = true, IsoPath = @"E:\ISO\ubuntu.iso" }));
         Assert.False(GuestTools.ShouldCheck(new VmConfig { GuestOs = "windows-11", UnattendedSetup = UnattendedSetupState.Installing }));
         Assert.False(GuestTools.ShouldCheck(new VmConfig { GuestOs = "other" }));
     }

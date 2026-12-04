@@ -856,7 +856,12 @@ get-default` y répondait pourtant `graphical.target`). Absents : lien dans la b
   disabled: the command is not allowed », reconnu par `IsExecDisabled`, et la partie de la commande qui libère l'agent
   le relance avec `--block-rpcs=` vide. **Piège d'essai** : un agent ainsi bridé ne laisse que `guest-file-*` ; le
   fichier réécrit par lui, puis `poweroff` aussitôt, était perdu (btrfs valide toutes les 30 s) : attendre avant d'éteindre.
-  Non vérifié : un invité réellement installé à la main, ou un vrai RHEL (dont l'unité lit `FILTER_RPC_ARGS`, de mémoire).
+  **Invité réellement installé à la main, vérifié par l'utilisateur (04/12/2026)** : openSUSE Tumbleweed KDE du 05/11,
+  SELinux en mode Enforcing, `guest-exec` refusé par l'agent ; commande tapée dans Konsole, sudo, agent libéré (filtres
+  vidés dans `/etc/sysconfig/qemu-ga`, écriture dans `/home` permise), bandeau retiré. **Le bouton n'apparaissait pas**
+  d'abord : « Démarrer sur l'ISO » resté coché, ISO retirée, et WinQEMU la croyait encore en installation (jamais
+  vérifiée). La case ne compte plus qu'avec une ISO dans le lecteur (`GuestTools.ShouldCheck`), comme l'ordre de
+  démarrage de QEMU. Non vérifié : un vrai RHEL (dont l'unité lit `FILTER_RPC_ARGS`, de mémoire).
 - **Bureau détecté dossier par dossier** : `ls xsessions/*.desktop wayland-sessions/*.desktop` échouait dès qu'un des
   deux dossiers manquait (X11 seul sous Xfce, Wayland seul sous Ubuntu) et l'invité passait pour « sans bureau » : sans
   `spice-vdagent`, il aurait été dit complet à tort.

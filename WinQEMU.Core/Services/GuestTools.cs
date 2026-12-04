@@ -153,8 +153,16 @@ namespace WinQEMU.Core.Services
         /// Whether a machine runs its installed system: during an installation (unattended or from an ISO) no
         /// agent can be there yet, and saying it is missing would only alarm.
         /// </summary>
+        /// <remarks>
+        /// "Boot from the ISO" counts only with an ISO in the drive, as for QEMU's boot order (QemuArgumentBuilder): the
+        /// user's openSUSE, installed by hand, had its ISO taken out but the box left ticked, and booted its disk; it was
+        /// taken for one still installing, never checked, and "Install guest tools" was never offered for its agent,
+        /// which openSUSE holds back (04/12/2026).
+        /// </remarks>
         public static bool ShouldCheck(VmConfig config) =>
-            Applies(config) && !config.BootFromIso && config.UnattendedSetup == UnattendedSetupState.None;
+            Applies(config)
+            && !(config.BootFromIso && !string.IsNullOrWhiteSpace(config.IsoPath))
+            && config.UnattendedSetup == UnattendedSetupState.None;
 
         public static bool IsWindows(VmConfig config) => GuestOsCatalog.Find(config.GuestOs)?.Family == "Windows";
 
