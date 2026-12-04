@@ -63,7 +63,7 @@
                 <!-- Step 1: identity -->
                 <StackPanel Spacing="10" Visibility="{Binding IsStep1, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
                     <TextBlock Style="{StaticResource FieldLabel}" Text="{x:Bind ct:CommonText.Name}" />
-                    <TextBox Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBox Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" GotFocus="OnTextBoxFocus" />
 
                     <TextBlock Style="{StaticResource FieldLabel}" Text="{x:Bind t:DialogText.NewVmDescription}" />
                     <TextBox

@@ -130,5 +130,13 @@ namespace WinQEMU.Dialogs
             var folder = await picker.PickSingleFolderAsync();
             return folder?.Path;
         }
+
+        private void OnTextBoxFocus(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
+        {
+            if (sender is TextBox textBox)
+            {
+                textBox.SelectAll();
+            }
+        }
     }
 }
