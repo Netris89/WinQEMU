@@ -861,7 +861,13 @@ get-default` y répondait pourtant `graphical.target`). Absents : lien dans la b
   vidés dans `/etc/sysconfig/qemu-ga`, écriture dans `/home` permise), bandeau retiré. **Le bouton n'apparaissait pas**
   d'abord : « Démarrer sur l'ISO » resté coché, ISO retirée, et WinQEMU la croyait encore en installation (jamais
   vérifiée). La case ne compte plus qu'avec une ISO dans le lecteur (`GuestTools.ShouldCheck`), comme l'ordre de
-  démarrage de QEMU. Non vérifié : un vrai RHEL (dont l'unité lit `FILTER_RPC_ARGS`, de mémoire).
+  démarrage de QEMU. **Famille Red Hat, vérifié par l'utilisateur (04/12/2026)** sur Rocky Linux 10.3 minimal (kickstart
+  réduit à l'installation de base, sans rien de WinQEMU, équivalent d'une installation à la main) : aucun agent, « did not
+  answer within 3 min », bouton offert ; commande tapée dans la console texte de `wqtest`, sudo : `qemu-guest-agent`,
+  `spice-vdagent` et Perl installés par `dnf`, module SELinux chargé (Enforcing), et l'unité lit bien
+  `FILTER_RPC_ARGS` dans `/etc/sysconfig/qemu-ga`, où Red Hat livre une **liste d'autorisation sans `guest-exec`** :
+  vidée, agent relancé sans filtre, écriture dans `/home` permise, « installed » 21 s après la saisie. Pas un vrai RHEL
+  (compte Red Hat et dépôts enregistrés exigés), mais le même paquet et la même unité.
 - **Bureau détecté dossier par dossier** : `ls xsessions/*.desktop wayland-sessions/*.desktop` échouait dès qu'un des
   deux dossiers manquait (X11 seul sous Xfce, Wayland seul sous Ubuntu) et l'invité passait pour « sans bureau » : sans
   `spice-vdagent`, il aurait été dit complet à tort.
