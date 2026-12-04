@@ -63,7 +63,7 @@ namespace WinQEMU
                     hardware.SetCpuFlags(boxes.Where(b => b.IsChecked == true).Select(b => (string)b.Content));
                     break;
                 case ContentDialogResult.Secondary:
-                    hardware.SetCpuFlags(CpuModelSpec.EnabledFlags(VmConfig.DefaultCpuModel));
+                    hardware.ResetCpuFlags();
                     break;
             }
         }

@@ -771,6 +771,7 @@ namespace WinQEMU.ViewModels
             {
                 Name = Name.Trim(),
                 Architecture = SelectedProfile.Architecture,
+                CpuModel = VmConfig.DefaultCpuModelFor(SelectedProfile.Key),
                 Firmware = Firmware,
                 CpuCount = CpuCount,
                 MemoryMb = MemoryMb,

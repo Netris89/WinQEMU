@@ -1492,6 +1492,28 @@ Chacun a coûté du temps ; les commentaires du code donnent le détail.
 
 - **Modèles CPU `max` / `host` : l'invité n'exécute rien**, pas même le firmware (« Display output is not
   active »). Refusés par `Validate` ; modèle par défaut `qemu64` + extensions.
+- **Modèle par défaut au niveau x86-64-v3** (`VmConfig.DefaultCpuModel` : AVX, AVX2, BMI1/2, FMA, F16C, MOVBE, `abm` =
+  LZCNT, 04/12/2026). La famille RHEL 10 (Rocky, Alma, CentOS Stream) est compilée pour v3 : Rocky 10.3 s'arrêtait juste
+  après son noyau, « Fatal glibc error: CPU does not support x86-64-v3 ». Seules les nouvelles machines et celles au
+  modèle vide en profitent (les autres gardent leur chaîne ; « Par défaut » dans les options du processeur l'applique).
+  Un hôte sans l'une de ces extensions la perd seulement (« host doesn't support requested feature »). Vérifié sur toutes
+  les machines de test passées au modèle par défaut : Rocky 10.3, Ubuntu 26.04, Fedora 45 (deux), openSUSE (trois),
+  système `running` et v3 « supported » (`ld.so --help`) ; Windows 11 (deux) au bureau, AVX et AVX2 présents
+  (`GetEnabledXStateFeatures` = 0x807). **FreeBSD, pfSense, OPNsense : leur propre modèle** (`GuestOsCatalog.BsdCpuModel`,
+  l'ancien v2 plus **`-hypervisor`**, donné à la création et à l'import par `VmConfig.DefaultCpuModelFor`, et par « Par
+  défaut » des options du processeur). Mesuré sur FreeBSD 15.1 (ISO bootonly, `E:\VMs\FreeBSD`, journal du port série) :
+  (1) quel que soit le modèle, il voit « Microsoft Hv », attache `vmbus0` et s'arrête sur « random: unblocking device. » ;
+  l'hyperviseur masqué, il démarre sur les périphériques émulés de QEMU. (2) Hyper-V masqué, le modèle v3 **panique 3
+  démarrages sur 5** (`panic: bad pte`, `page fault` dans `pmap_remove_pages`, après un signal reçu par un processus) ;
+  ni CET ni la tablette USB n'y sont pour rien, AVX seul ou BMI/FMA seuls passent sans qu'un coupable unique ressorte ;
+  le v2 masqué atteint l'installateur 9 fois sur 9. Pas vérifié dans l'interface : l'assistant (même chemin que
+  `VmLibrary.CreateAsync`, testé) ni le bouton « Par défaut ».
+  **Démarrage rapide de Windows** : un « arrêt » de Windows est une mise en veille prolongée du noyau, qui repart avec le
+  processeur de son démarrage précédent. Win11 essai, noyau démarré avec l'ancien modèle, restait sans AVX (0x803,
+  noyau en marche depuis 2 h 15) jusqu'à un vrai redémarrage. Un changement de modèle ne compte donc pour un invité
+  Windows qu'après « Redémarrer » ; et retirer une extension sous un noyau qui l'a vue serait risqué.
+  **Piège d'essai** : un descripteur modifié pendant que WinQEMU tourne n'est pas relu (Actualiser garde l'objet d'une
+  machine qui a une session) ; fermer WinQEMU d'abord.
 - **CET / shadow stacks.** Sous WHPX, la feuille CPUID 7 vient de l'hôte et laisse passer les bits CET
   quel que soit `-cpu` (`-cet-ss` est ignoré). Sans XSAVES ni composants CET déclarés, un Linux récent
   active `user_shstk` sans sauvegarder le pointeur de shadow stack : des processus sans rapport meurent à

@@ -48,8 +48,17 @@ namespace WinQEMU.Core.Models
         /// A vendor-neutral base plus the instruction sets modern operating systems actually require
         /// starts reliably and is not tied to Intel or AMD; Windows 11 24H2 will not even start Setup
         /// without SSE4.2 and POPCNT. Also what an empty field means.
+        /// The x86-64-v3 level besides (AVX, AVX2, BMI1/2, FMA, F16C, MOVBE, LZCNT): the RHEL 10 family is built for it,
+        /// and Rocky Linux 10.3 stopped right after its kernel ("Fatal glibc error: CPU does not support x86-64-v3") on
+        /// the v2 model this used to be. A host without one of them only loses that flag: QEMU says "host doesn't
+        /// support requested feature" and leaves it out, and TCG emulates them all.
         /// </summary>
-        public const string DefaultCpuModel = "qemu64,+sse4.1,+sse4.2,+popcnt,+aes,+ssse3,+xsave";
+        public const string DefaultCpuModel =
+            "qemu64,+sse4.1,+sse4.2,+popcnt,+aes,+ssse3,+xsave,+avx,+avx2,+bmi1,+bmi2,+fma,+f16c,+movbe,+abm";
+
+        /// <summary>What a new machine of this system gets: its profile's model, if it has one (FreeBSD), else the default.</summary>
+        public static string DefaultCpuModelFor(string? guestOs) =>
+            (guestOs is null ? null : GuestOsCatalog.Find(guestOs)?.CpuModel) ?? DefaultCpuModel;
 
         private string _cpuModel = DefaultCpuModel;
         /// <summary>The model and its feature flags; empty for <see cref="DefaultCpuModel"/>.</summary>

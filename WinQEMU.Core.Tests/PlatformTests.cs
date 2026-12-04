@@ -123,8 +123,43 @@ public class PlatformTests
         // The default model already carries +xsave; only what is missing is appended.
         var cpu = Fixtures.Value(Fixtures.Build(Fixtures.Vm()), "-cpu");
 
-        Assert.Equal("qemu64,+sse4.1,+sse4.2,+popcnt,+aes,+ssse3,+xsave,+xsavec,+xsaves,+cet-ss,+cet-ibt", cpu);
+        Assert.Equal("qemu64,+sse4.1,+sse4.2,+popcnt,+aes,+ssse3,+xsave,+avx,+avx2,+bmi1,+bmi2,+fma,+f16c,+movbe,+abm"
+            + ",+xsavec,+xsaves,+cet-ss,+cet-ibt", cpu);
     }
+
+    [Fact]
+    public void Default_cpu_model_reaches_x86_64_v3()
+    {
+        // Rocky Linux 10.3 on the old v2 default: "Fatal glibc error: CPU does not support x86-64-v3".
+        // LZCNT is "abm" in QEMU's names.
+        var flags = CpuModelSpec.EnabledFlags(VmConfig.DefaultCpuModel);
+
+        foreach (var flag in new[] { "avx", "avx2", "bmi1", "bmi2", "fma", "f16c", "movbe", "abm", "xsave", "sse4.2", "popcnt", "ssse3" })
+            Assert.Contains(flag, flags);
+    }
+
+    [Theory]
+    [InlineData("freebsd")]
+    [InlineData("pfsense")]
+    [InlineData("opnsense")]
+    public void Bsd_guests_get_the_v2_model_with_the_hypervisor_hidden(string guestOs)
+    {
+        // FreeBSD 15.1 under WHPX: "Microsoft Hv" seen, hung on vmbus0; then, Hyper-V hidden, the v3 model panicked
+        // ("bad pte") 3 boots out of 5.
+        var model = VmConfig.DefaultCpuModelFor(guestOs);
+
+        Assert.Contains("-hypervisor", CpuModelSpec.Options(model));
+        Assert.DoesNotContain("avx2", CpuModelSpec.EnabledFlags(model));
+        Assert.Contains("sse4.2", CpuModelSpec.EnabledFlags(model));
+    }
+
+    [Theory]
+    [InlineData("rhel")]
+    [InlineData("windows-11")]
+    [InlineData("unknown-system")]
+    [InlineData(null)]
+    public void Other_guests_get_the_default_model(string? guestOs) =>
+        Assert.Equal(VmConfig.DefaultCpuModel, VmConfig.DefaultCpuModelFor(guestOs));
 
     [Fact]
     public void Machine_type_is_q35_on_x86_and_virt_on_arm()

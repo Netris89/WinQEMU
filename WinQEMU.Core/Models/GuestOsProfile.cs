@@ -21,6 +21,7 @@ namespace WinQEMU.Core.Models
     /// Things that will bite the user during installation. Shown in the wizard rather than discovered
     /// halfway through a failed setup.
     /// </param>
+    /// <param name="CpuModel">The <c>-cpu</c> value a new machine gets, when <see cref="VmConfig.DefaultCpuModel"/> does not suit.</param>
     public sealed record GuestOsProfile(
         string Key,
         string DisplayName,
@@ -35,7 +36,8 @@ namespace WinQEMU.Core.Models
         bool RtcLocalTime,
         bool SuggestsVirtioDrivers,
         string Caveats = "",
-        string? DownloadPage = null)
+        string? DownloadPage = null,
+        string? CpuModel = null)
     {
         public double DiskCapacityGb => DiskCapacityBytes / 1024d / 1024d / 1024d;
     }
@@ -119,10 +121,18 @@ namespace WinQEMU.Core.Models
             new(key, name, "Linux", GuestArchitecture.X86_64, FirmwareType.Uefi, cpus, memoryMb, diskGb * Gb,
                 DiskBus.VirtioBlk, NicModel.VirtioNet, false, false, DownloadPage: page);
 
+        /// <summary>
+        /// FreeBSD under WHPX (15.1, 04/12/2026). It sees "Microsoft Hv", attaches vmbus0 and hangs at "random: unblocking
+        /// device", whatever the model: the hypervisor bit is hidden, and it then boots on QEMU's emulated devices. On the
+        /// x86-64-v3 default it then panicked 3 boots out of 5 ("bad pte", "page fault" in pmap_remove_pages, after a
+        /// process took a signal); on the v2 model it used to be, 9 out of 9 reached the installer.
+        /// </summary>
+        public const string BsdCpuModel = "qemu64,+sse4.1,+sse4.2,+popcnt,+aes,+ssse3,+xsave,-hypervisor";
+
         private static GuestOsProfile Bsd(string key, string name, int cpus, int memoryMb, int diskGb, string page,
             string caveats = "") =>
             new(key, name, "BSD", GuestArchitecture.X86_64, FirmwareType.Uefi, cpus, memoryMb, diskGb * Gb,
-                DiskBus.VirtioBlk, NicModel.VirtioNet, false, false, caveats, page);
+                DiskBus.VirtioBlk, NicModel.VirtioNet, false, false, caveats, page, BsdCpuModel);
 
         public static GuestOsProfile Default => Profiles.First(p => p.Key == "linux");
 

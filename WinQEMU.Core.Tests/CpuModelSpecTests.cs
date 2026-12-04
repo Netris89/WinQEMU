@@ -10,7 +10,7 @@ public class CpuModelSpecTests
     public void Choosing_another_model_keeps_the_options()
     {
         // The bug: picking "Skylake-Client" from the list dropped +sse4.1… that Windows 11 needs.
-        Assert.Equal("Skylake-Client,+sse4.1,+sse4.2,+popcnt,+aes,+ssse3,+xsave",
+        Assert.Equal("Skylake-Client,+sse4.1,+sse4.2,+popcnt,+aes,+ssse3,+xsave,+avx,+avx2,+bmi1,+bmi2,+fma,+f16c,+movbe,+abm",
             CpuModelSpec.WithModel(VmConfig.DefaultCpuModel, "Skylake-Client"));
     }
 

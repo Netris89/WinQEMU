@@ -650,6 +650,21 @@ namespace WinQEMU.ViewModels
                 _config.CpuModel = CpuModelSpec.WithFlags(_config.CpuModel, enabled);
         }
 
+        /// <summary>
+        /// "Default" in the options dialog: the flags of this system's default model, and its <c>-flag</c> options too
+        /// (FreeBSD's <c>-hypervisor</c>, without which it hangs); the model itself is kept.
+        /// </summary>
+        public void ResetCpuFlags()
+        {
+            if (_config is null)
+                return;
+            var defaults = VmConfig.DefaultCpuModelFor(_config.GuestOs);
+            var value = CpuModelSpec.WithFlags(_config.CpuModel, CpuModelSpec.EnabledFlags(defaults));
+            var options = CpuModelSpec.Options(value);
+            var off = CpuModelSpec.Options(defaults).Where(o => o.StartsWith('-') && !options.Contains(o));
+            _config.CpuModel = CpuModelSpec.Join(CpuModelSpec.Model(value), options.Concat(off));
+        }
+
         private void RaisePlatformTexts()
         {
             RaisePropertyChanged(nameof(MachineType));
