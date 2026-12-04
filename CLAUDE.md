@@ -1490,6 +1490,13 @@ Chacun a coûté du temps ; les commentaires du code donnent le détail.
 - **Pas de reset à chaud avec un firmware UEFI** : « WHPX: Unexpected VP exit code 4 », QEMU fige la VM
   et le shell l'affiche « En pause ». Contourné par `-action reboot=shutdown` ; `VmSession` relance QEMU à
   froid sur un `SHUTDOWN` de raison `guest-reset` ou `host-qmp-system-reset`.
+- **Pas de veille S3 pour l'invité** (`-global ICH9-LPC.disable_s3=1`, `PIIX4_PM.disable_s3=1` sur i440fx ; aucune sur
+  isapc, microvm, ARM, où QEMU refuserait l'option) : sortir de S3 passe par un reset, que le firmware UEFI ne passe pas
+  sous WHPX. Win11 essai, laissé inactif, s'est endormi seul (journal de l'invité : « System Idle »), WinQEMU l'a montré
+  en pause, puis écran éteint, agent muet, arrêt impossible : seul Éteindre l'en a sorti (02-04/12/2026). Reproduit par
+  `guest-suspend-ram` : invité figé sur l'écran de démarrage d'OVMF, QEMU au repos. Après correction : `powercfg /a`
+  de l'invité donne S3 « non pris en charge par le microprogramme », l'agent refuse la veille, la veille prolongée (S4)
+  reste ; Ubuntu ne garde que `s2idle`, qui ne passe pas par le firmware.
 - **Pas d'instantanés mémoire** (`savevm` exige la migration) et **pas de Secure Boot** (SMM refusé par
   WHPX) : les invités Windows 11 n'ont ni TPM ni Secure Boot et demandent le contournement du contrôle
   matériel à l'installation. **Fait par WinQEMU** : une machine `windows-11` qui démarre sur son ISO reçoit

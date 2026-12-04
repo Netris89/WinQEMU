@@ -208,6 +208,18 @@ namespace WinQEMU.Core.Qemu
             args.Add("-machine");
             args.Add(machine.ToString());
 
+            if (SleepStatePowerManagement(machine.ToString()) is { } powerManagement)
+            {
+                // No S3 (sleep) offered to the guest: woken, it never came back. A Windows 11 guest left idle went to
+                // sleep on its own after an hour (its log: "System Idle"), WinQEMU showed it paused, and from then on its
+                // screen was off and its agent silent; only Power off got it out (02/12/2026). Reproduced by
+                // guest-suspend-ram: the guest froze on OVMF's boot screen, QEMU idle. Resuming from S3 goes through a
+                // reset, which UEFI firmware never survives under WHPX (see -action reboot=shutdown). The guest then only
+                // turns its screen off when idle. S4 (hibernate) stays: it ends like a shutdown.
+                args.Add("-global");
+                args.Add($"{powerManagement}.disable_s3=1");
+            }
+
             var accelerator = ResolveAccelerator(config, installation);
             args.Add("-accel");
             args.Add(accelerator == AcceleratorType.Whpx
@@ -331,6 +343,20 @@ namespace WinQEMU.Core.Qemu
             return isPc && !parts.Skip(1).Any(part => part.StartsWith("vmport=", StringComparison.Ordinal));
         }
 
+        /// <summary>
+        /// The device that offers the guest its ACPI sleep states: ICH9's on q35, PIIX4's on i440fx; null on a machine
+        /// with neither (isapc, microvm, ARM's virt), where a -global for it would make QEMU refuse to start.
+        /// </summary>
+        private static string? SleepStatePowerManagement(string machine)
+        {
+            var name = machine.Split(',', 2)[0];
+            if (name == "q35" || name.StartsWith("pc-q35-", StringComparison.Ordinal))
+                return "ICH9-LPC";
+            if (name == "pc" || name.StartsWith("pc-i440fx-", StringComparison.Ordinal))
+                return "PIIX4_PM";
+            return null;
+        }
+
         private static string ResolveMachineType(VmConfig config)
         {
             if (config.Architecture == GuestArchitecture.Aarch64)
@@ -372,8 +398,7 @@ namespace WinQEMU.Core.Qemu
             {
                 args.Add("-global");
                 args.Add("driver=cfi.pflash01,property=secure,value=on");
-                args.Add("-global");
-                args.Add("ICH9-LPC.disable_s3=1");
+                // S3 is turned off for every PC machine (AppendPlatform), Secure Boot's need included.
             }
         }
 

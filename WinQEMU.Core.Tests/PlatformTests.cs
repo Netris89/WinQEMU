@@ -167,6 +167,43 @@ public class PlatformTests
         Assert.Equal(expected, Fixtures.Value(Fixtures.Build(vm), "-machine"));
     }
 
+    [Theory]
+    [InlineData("q35", "ICH9-LPC.disable_s3=1")]
+    [InlineData("pc-q35-9.0", "ICH9-LPC.disable_s3=1")]
+    [InlineData("pc", "PIIX4_PM.disable_s3=1")]
+    [InlineData("pc-i440fx-9.0", "PIIX4_PM.disable_s3=1")]
+    // Neither device: QEMU would refuse a -global for it.
+    [InlineData("isapc", null)]
+    [InlineData("microvm", null)]
+    public void Pc_machines_offer_the_guest_no_sleep(string machineType, string? expected)
+    {
+        // A Windows guest that slept on its own never woke under WHPX: see QemuArgumentBuilder.
+        var vm = Fixtures.Vm();
+        vm.MachineType = machineType;
+
+        var sleep = Fixtures.Values(Fixtures.Build(vm), "-global").Where(v => v.Contains("disable_s3")).ToList();
+        Assert.Equal(expected is null ? Array.Empty<string>() : new[] { expected }, sleep);
+    }
+
+    [Fact]
+    public void Arm_machines_get_no_sleep_setting()
+    {
+        var vm = Fixtures.Vm();
+        vm.Architecture = GuestArchitecture.Aarch64;
+
+        Assert.DoesNotContain(Fixtures.Values(Fixtures.Build(vm), "-global"), v => v.Contains("disable_s3"));
+    }
+
+    [Fact]
+    public void Secure_boot_turns_sleep_off_once()
+    {
+        var vm = Fixtures.Vm();
+        vm.Firmware = FirmwareType.UefiSecureBoot;
+        vm.Accelerator = AcceleratorType.Tcg;
+
+        Assert.Single(Fixtures.Values(Fixtures.Build(vm), "-global"), v => v == "ICH9-LPC.disable_s3=1");
+    }
+
     [Fact]
     public void Smp_stays_a_bare_count_until_a_topology_is_requested()
     {
