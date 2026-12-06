@@ -33,6 +33,7 @@ namespace WinQEMU.ViewModels
 
             _selectedProfile = GuestOsCatalog.Default;
             Families = GuestOsCatalog.Families.Select(key => new GuestOsFamily(key)).ToList();
+            _selectedArchitecture = GuestArchitecture.X86_64;
             _selectedFamily = Families.First(f => f.Key == _selectedProfile.Family);
             foreach (var profile in GuestOsCatalog.Profiles.Where(p => p.Family == _selectedFamily.Key))
                 Profiles.Add(profile);
@@ -207,7 +208,7 @@ namespace WinQEMU.ViewModels
             var installation = _manager.Installation;
             if (installation is not null
                 && Firmware != FirmwareType.Bios
-                && !installation.SupportsUefi(SelectedProfile.Architecture, Firmware == FirmwareType.UefiSecureBoot))
+                && !installation.SupportsUefi(SelectedArchitecture, Firmware == FirmwareType.UefiSecureBoot))
             {
                 return (string.Format(CultureInfo.CurrentCulture, DialogText.NewVmNoUefi, installation.InstallDirectory), null);
             }
@@ -404,6 +405,23 @@ namespace WinQEMU.ViewModels
                 RevalidateCurrentStep();
             }
         }
+        
+        private GuestArchitecture _selectedArchitecture;
+        public GuestArchitecture SelectedArchitecture
+        {
+            get => _selectedArchitecture;
+            set
+            {
+                if (_selectedArchitecture == value)
+                {
+                    return;
+                }
+
+                _selectedArchitecture = value;
+                RaisePropertyChanged(nameof(SelectedArchitecture));
+                RevalidateCurrentStep();
+            }
+        }
 
         /// <summary>The publisher's download page for this system, next to the ISO field; WinQEMU downloads nothing.</summary>
         public Uri? IsoDownloadPage =>
@@ -456,6 +474,12 @@ namespace WinQEMU.ViewModels
         {
             FirmwareType.Bios, FirmwareType.Uefi, FirmwareType.UefiSecureBoot
         };
+
+        public IReadOnlyList<GuestArchitecture> ArchitectureOptions { get; } = new[]
+        {
+            GuestArchitecture.X86_64, GuestArchitecture.Aarch64
+        };
+
 
         private bool _rtcLocalTime;
         public bool RtcLocalTime { get => _rtcLocalTime; set => SetProperty(ref _rtcLocalTime, value); }
@@ -712,7 +736,7 @@ namespace WinQEMU.ViewModels
                 var culture = CultureInfo.CurrentCulture;
                 builder.AppendLine(string.Format(culture, DialogText.NewVmSummaryName, Name.Trim()));
                 builder.AppendLine(string.Format(culture, DialogText.NewVmSummaryLocation, TargetFolder));
-                builder.AppendLine(string.Format(culture, DialogText.NewVmSummaryGuest, SelectedProfile.DisplayName, SelectedProfile.Architecture));
+                builder.AppendLine(string.Format(culture, DialogText.NewVmSummaryGuest, SelectedProfile.DisplayName, SelectedArchitecture));
                 builder.AppendLine(string.Format(culture, DialogText.NewVmSummaryFirmware, DescribeFirmware(Firmware)));
                 builder.AppendLine(string.Format(culture, DialogText.NewVmSummaryCpus, CpuCount));
                 builder.AppendLine(string.Format(culture, DialogText.NewVmSummaryMemory, FormatMb(MemoryMb)));
@@ -770,7 +794,7 @@ namespace WinQEMU.ViewModels
             var config = new VmConfig
             {
                 Name = Name.Trim(),
-                Architecture = SelectedProfile.Architecture,
+                Architecture = SelectedArchitecture,
                 CpuModel = VmConfig.DefaultCpuModelFor(SelectedProfile.Key),
                 Firmware = Firmware,
                 CpuCount = CpuCount,
@@ -812,7 +836,7 @@ namespace WinQEMU.ViewModels
             Name = Name.Trim(),
             Description = Description,
             GuestOs = SelectedProfile.Key,
-            Architecture = SelectedProfile.Architecture,
+            Architecture = SelectedArchitecture,
             Firmware = Firmware,
             CpuCount = CpuCount,
             MemoryMb = MemoryMb,

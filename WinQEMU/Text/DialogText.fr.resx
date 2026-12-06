@@ -326,6 +326,7 @@ Pris le {2}</value></data>
   <data name="CpuFlagsDefaults" xml:space="preserve"><value>Réglages par défaut</value></data>
   <data name="NewVmIsoDownload" xml:space="preserve"><value>Pas encore d'ISO ? Téléchargez-la sur {0}</value></data>
   <data name="NewVmFamily" xml:space="preserve"><value>Famille</value></data>
+  <data name="NewVmArchitecture" xml:space="preserve"><value>Architecture</value></data>
   <data name="NewVmFamilyOther" xml:space="preserve"><value>Autre</value></data>
   <data name="NewVmDesktopHeader" xml:space="preserve"><value>Environnement de bureau</value></data>
   <data name="NewVmDesktopNone" xml:space="preserve"><value>Aucun : une console avec SSH</value></data>

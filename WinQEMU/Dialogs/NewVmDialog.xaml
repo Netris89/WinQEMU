@@ -98,17 +98,24 @@
                     <Grid ColumnSpacing="8">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="160" />
+                            <ColumnDefinition Width="160" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <ComboBox
                             Grid.Column="0"
+                            HorizontalAlignment="Stretch"
+                            Header="{x:Bind t:DialogText.NewVmArchitecture}"
+                            ItemsSource="{Binding ArchitectureOptions}"
+                            SelectedItem="{Binding SelectedArchitecture, Mode=TwoWay}" />
+                        <ComboBox
+                            Grid.Column="1"
                             HorizontalAlignment="Stretch"
                             DisplayMemberPath="Label"
                             Header="{x:Bind t:DialogText.NewVmFamily}"
                             ItemsSource="{Binding Families}"
                             SelectedItem="{Binding SelectedFamily, Mode=TwoWay}" />
                         <ComboBox
-                            Grid.Column="1"
+                            Grid.Column="2"
                             HorizontalAlignment="Stretch"
                             DisplayMemberPath="DisplayName"
                             Header="{x:Bind t:DialogText.NewVmOperatingSystem}"
@@ -121,7 +128,7 @@
                             <TextBlock FontWeight="SemiBold" Text="{x:Bind t:DialogText.NewVmAppliedValues}" />
                             <TextBlock Style="{StaticResource Hint}">
                                 <Run Text="{x:Bind t:DialogText.NewVmArchitectureLabel}" />
-                                <Run Text="{Binding SelectedProfile.Architecture, Mode=OneWay}" />
+                                <Run Text="{Binding SelectedArchitecture, Mode=OneWay}" />
                             </TextBlock>
                             <TextBlock Style="{StaticResource Hint}">
                                 <Run Text="{x:Bind t:DialogText.NewVmFirmwareLabel}" />
