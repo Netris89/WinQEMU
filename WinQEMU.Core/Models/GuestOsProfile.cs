@@ -26,7 +26,6 @@ namespace WinQEMU.Core.Models
         string Key,
         string DisplayName,
         string Family,
-        GuestArchitecture Architecture,
         FirmwareType Firmware,
         int CpuCount,
         int MemoryMb,
@@ -58,22 +57,22 @@ namespace WinQEMU.Core.Models
         public static IReadOnlyList<GuestOsProfile> Profiles { get; } = new[]
         {
             new GuestOsProfile("windows-11", "Windows 11", "Windows",
-                GuestArchitecture.X86_64, FirmwareType.Uefi,
+                FirmwareType.Uefi,
                 4, 8192, 64 * Gb, DiskBus.Sata, NicModel.E1000e, true, true,
                 Windows11Caveat + " " + VirtioCaveat, "https://www.microsoft.com/software-download/windows11"),
 
             new GuestOsProfile("windows-10", "Windows 10", "Windows",
-                GuestArchitecture.X86_64, FirmwareType.Uefi,
+                FirmwareType.Uefi,
                 2, 4096, 64 * Gb, DiskBus.Sata, NicModel.E1000e, true, true,
                 VirtioCaveat, "https://www.microsoft.com/software-download/windows10"),
 
             new GuestOsProfile("windows-server", "Windows Server 2019 / 2022 / 2025", "Windows",
-                GuestArchitecture.X86_64, FirmwareType.Uefi,
+                FirmwareType.Uefi,
                 4, 8192, 80 * Gb, DiskBus.Sata, NicModel.E1000e, true, true,
                 VirtioCaveat, "https://www.microsoft.com/evalcenter"),
 
             new GuestOsProfile("windows-7", "Windows 7 / 8.1", "Windows",
-                GuestArchitecture.X86_64, FirmwareType.Bios,
+                FirmwareType.Bios,
                 2, 2048, 40 * Gb, DiskBus.Ide, NicModel.Rtl8139, true, true,
                 CoreText.GuestOsWindows7Caveat),
 
@@ -96,11 +95,11 @@ namespace WinQEMU.Core.Models
             Linux("alpine", "Alpine Linux", 1, 1024, 8, "https://alpinelinux.org/downloads/"),
 
             new GuestOsProfile("linux", CoreText.GuestOsLinuxGeneric, "Linux",
-                GuestArchitecture.X86_64, FirmwareType.Uefi,
+                FirmwareType.Uefi,
                 2, 4096, 32 * Gb, DiskBus.VirtioBlk, NicModel.VirtioNet, false, false),
 
             new GuestOsProfile("linux-arm64", "Linux ARM64", "Linux",
-                GuestArchitecture.Aarch64, FirmwareType.Uefi,
+                FirmwareType.Uefi,
                 2, 4096, 32 * Gb, DiskBus.VirtioBlk, NicModel.VirtioNet, false, false,
                 CoreText.GuestOsArm64Caveat, "https://ubuntu.com/download/server/arm"),
 
@@ -111,14 +110,14 @@ namespace WinQEMU.Core.Models
             Bsd("opnsense", "OPNsense", 2, 4096, 20, "https://opnsense.org/download/", CoreText.GuestOsFirewallCaveat),
 
             new GuestOsProfile("other", CoreText.GuestOsOther, "Other",
-                GuestArchitecture.X86_64, FirmwareType.Bios,
+                FirmwareType.Bios,
                 2, 2048, 20 * Gb, DiskBus.Sata, NicModel.E1000, false, false,
                 CoreText.GuestOsOtherCaveat),
         };
 
         /// <summary>A 64-bit PC Linux: UEFI, virtio disk and card, UTC clock — what every current distribution boots.</summary>
         private static GuestOsProfile Linux(string key, string name, int cpus, int memoryMb, int diskGb, string page) =>
-            new(key, name, "Linux", GuestArchitecture.X86_64, FirmwareType.Uefi, cpus, memoryMb, diskGb * Gb,
+            new(key, name, "Linux", FirmwareType.Uefi, cpus, memoryMb, diskGb * Gb,
                 DiskBus.VirtioBlk, NicModel.VirtioNet, false, false, DownloadPage: page);
 
         /// <summary>
@@ -131,7 +130,7 @@ namespace WinQEMU.Core.Models
 
         private static GuestOsProfile Bsd(string key, string name, int cpus, int memoryMb, int diskGb, string page,
             string caveats = "") =>
-            new(key, name, "BSD", GuestArchitecture.X86_64, FirmwareType.Uefi, cpus, memoryMb, diskGb * Gb,
+            new(key, name, "BSD", FirmwareType.Uefi, cpus, memoryMb, diskGb * Gb,
                 DiskBus.VirtioBlk, NicModel.VirtioNet, false, false, caveats, page, BsdCpuModel);
 
         public static GuestOsProfile Default => Profiles.First(p => p.Key == "linux");
