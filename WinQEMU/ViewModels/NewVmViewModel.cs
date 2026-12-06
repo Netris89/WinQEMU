@@ -475,10 +475,7 @@ namespace WinQEMU.ViewModels
             FirmwareType.Bios, FirmwareType.Uefi, FirmwareType.UefiSecureBoot
         };
 
-        public IReadOnlyList<GuestArchitecture> ArchitectureOptions { get; } = new[]
-        {
-            GuestArchitecture.X86_64, GuestArchitecture.Aarch64
-        };
+        public IReadOnlyList<GuestArchitecture> ArchitectureOptions { get; } = (IReadOnlyList<GuestArchitecture>)Enum.GetValues(typeof(GuestArchitecture));
 
 
         private bool _rtcLocalTime;
