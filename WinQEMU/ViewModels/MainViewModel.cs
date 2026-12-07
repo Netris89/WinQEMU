@@ -1689,7 +1689,12 @@ namespace WinQEMU.ViewModels
             {
                 try
                 {
-                    await using var agent = await GuestShareMounter.WaitForAgentAsync(session, TimeSpan.FromMinutes(5));
+                    // An installation waits as long as the machine runs: its agent comes with the first logon, which
+                    // Windows 11 on ARM, emulated, reached after its OOBE was cut short without logging on by itself,
+                    // long after these attempts had given up, and the machine stayed "installing".
+                    var installing = session.Config.UnattendedSetup == UnattendedSetupState.Installing;
+                    await using var agent = await GuestShareMounter.WaitForAgentAsync(session,
+                        installing ? TimeSpan.FromDays(1) : TimeSpan.FromMinutes(5));
                     if (agent is null)
                         return;
                     FinishUnattendedSetup(session.Config);

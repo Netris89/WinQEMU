@@ -712,7 +712,11 @@ namespace WinQEMU.Core.Qemu
                 if (config.Graphics != GraphicsAdapter.None)
                 {
                     args.Add("-device");
-                    args.Add(config.Graphics == GraphicsAdapter.Std ? "ramfb" : "virtio-gpu-pci");
+                    // Windows has no virtio-gpu driver: its basic display driver keeps drawing into the firmware's
+                    // framebuffer, which virtio-gpu only shows when told to, so the screen froze at the boot logo.
+                    // ramfb is memory QEMU reads by itself.
+                    var windows = GuestOsCatalog.Find(config.GuestOs)?.Family == "Windows";
+                    args.Add(config.Graphics == GraphicsAdapter.Std || windows ? "ramfb" : "virtio-gpu-pci");
                 }
             }
             else
@@ -833,9 +837,10 @@ namespace WinQEMU.Core.Qemu
         /// no harm once Windows is installed, which never looks for the file again.
         /// </summary>
         public static bool NeedsWindowsSetupStick(VmConfig config) =>
-            (config.GuestOs == "windows-11" || config.UnattendedSetup != UnattendedSetupState.None)
+            (config.GuestOs is "windows-11" or "windows-11-arm64" || config.UnattendedSetup != UnattendedSetupState.None)
             && config.BootFromIso && !string.IsNullOrWhiteSpace(config.IsoPath)
-            && config.Architecture == GuestArchitecture.X86_64;
+            && (config.Architecture == GuestArchitecture.X86_64
+                || (config.Architecture == GuestArchitecture.Aarch64 && GuestOsCatalog.Find(config.GuestOs)?.Family == "Windows"));
 
         /// <summary>
         /// Whether the first start of an unattended Linux installation is due: QEMU then boots the ISO's own

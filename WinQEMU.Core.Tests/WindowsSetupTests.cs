@@ -67,6 +67,30 @@ public class WindowsSetupTests
     }
 
     [Fact]
+    public void Windows_11_on_arm_gets_the_stick_and_an_arm64_answer_file()
+    {
+        var config = Windows11();
+        config.GuestOs = "windows-11-arm64";
+        config.Architecture = GuestArchitecture.Aarch64;
+
+        Assert.Contains(Fixtures.Values(Fixtures.Build(config), "-device"), d => d.StartsWith("usb-storage,id=wq-setup-stick", StringComparison.Ordinal));
+        // Setup ignores a component whose processorArchitecture is not its own: amd64 lifted nothing on ARM.
+        XNamespace unattend = "urn:schemas-microsoft-com:unattend";
+        Assert.All(XDocument.Parse(WindowsSetupAnswer.ContentFor("arm64")).Descendants(unattend + "component"),
+            c => Assert.Equal("arm64", c.Attribute("processorArchitecture")!.Value));
+    }
+
+    [Fact]
+    public void A_linux_arm_machine_gets_no_stick()
+    {
+        var config = Windows11();
+        config.GuestOs = "linux-arm64";
+        config.Architecture = GuestArchitecture.Aarch64;
+
+        Assert.DoesNotContain(Fixtures.Values(Fixtures.Build(config), "-device"), d => d.Contains("wq-setup", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void The_answer_file_only_sets_the_LabConfig_switches_before_the_hardware_check()
     {
         var document = XDocument.Parse(WindowsSetupAnswer.Content);

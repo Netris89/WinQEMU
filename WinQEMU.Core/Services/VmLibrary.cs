@@ -233,7 +233,7 @@ namespace WinQEMU.Core.Services
                     Name = request.Name.Trim(),
                     Description = request.Description,
                     GuestOs = request.GuestOs,
-                    CpuModel = VmConfig.DefaultCpuModelFor(request.GuestOs),
+                    CpuModel = VmConfig.DefaultCpuModelFor(request.GuestOs, request.Architecture),
                     Architecture = request.Architecture,
                     Firmware = request.Firmware,
                     CpuCount = request.CpuCount,

@@ -62,6 +62,14 @@ namespace WinQEMU.Core.Models
                 4, 8192, 64 * Gb, DiskBus.Sata, NicModel.E1000e, true, true,
                 Windows11Caveat + " " + VirtioCaveat, "https://www.microsoft.com/software-download/windows11"),
 
+            // Windows on ARM, always emulated here. NVMe: its driver is inbox, where virtio-blk's would have to be loaded
+            // from the virtio-win disc. neoverse-n1: Windows 11 wants ARMv8.1 atomics, which cortex-a72 lacks.
+            new GuestOsProfile("windows-11-arm64", "Windows 11 ARM64", "Windows",
+                GuestArchitecture.Aarch64, FirmwareType.Uefi,
+                4, 4096, 64 * Gb, DiskBus.Nvme, NicModel.VirtioNet, true, true,
+                Windows11Caveat + " " + CoreText.GuestOsArm64Caveat,
+                "https://www.microsoft.com/software-download/windows11arm64", "neoverse-n1"),
+
             new GuestOsProfile("windows-10", "Windows 10", "Windows",
                 GuestArchitecture.X86_64, FirmwareType.Uefi,
                 2, 4096, 64 * Gb, DiskBus.Sata, NicModel.E1000e, true, true,

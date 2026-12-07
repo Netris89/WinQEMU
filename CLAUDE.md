@@ -241,6 +241,21 @@ Installer ne met à jour que vers plus haut.
   `E:\VMs\Alpine …`) : firmware, noyau et invite de connexion (2 à 5 min sous TCG), image à la taille du panneau, `root`
   tapé par `input-send-event` (scancodes, comme la console) et session ouverte ; ARM64 avec le modèle de PC enregistré.
   Souris (`usb-tablet`) non essayée : pas de bureau dans ces ISO.
+- **Windows 11 ARM64** (profil `windows-11-arm64`, 07/12/2026) : `neoverse-n1` (Windows veut les atomiques ARMv8.1, absents
+  de cortex-a72), disque **NVMe** (pilote fourni par Windows), carte virtio, **`ramfb` pour tout Windows sur `virt`** (pas de
+  pilote virtio-gpu : l'affichage de base dessine dans un tampon que virtio-gpu ne montre que sur demande). Installation
+  automatique : composants `processorArchitecture="arm64"` (Setup ignore ceux d'une autre architecture : contrôle matériel
+  non levé), pilotes WinPE `…\w11\ARM64`, et à la première session les pilotes ARM64 par `pnputil` (l'installateur des
+  outils virtio-win est x64 et poserait des pilotes x64). **L'agent n'existe qu'en x64**, que Windows ARM émule ; son MSI
+  enregistre sa DLL VSS x64 par `rundll32`, ARM64 ici, qui ne la charge pas : erreur 1722, tout annulé (1603). Le script
+  extrait le MSI (`msiexec /a`) et crée le service `QEMU-GA` lui-même (sans fournisseur VSS). **Vérifié de bout en bout**
+  (ISO 26300 en-us, `E:\VMs\Windows 11 ARM`, TCG) : copie des fichiers en 55 min sans question, OOBE, compte, pilotes,
+  agent (posé à la main comme le fait le script corrigé, script lui-même non rejoué), fichiers de réponses supprimés. **Mais sous TCG l'OOBE dépasse son chien de garde** (« OOBE Monitor timer expired
+  for event: 103 », `Panther\UnattendGC\setupact.log`) : Windows le déclare en échec, redémarre sur « Why did my PC
+  restart? » (Next le relance, qui passe) et **efface l'ouverture de session automatique** : la session a été ouverte à la
+  main. D'où l'agent d'une installation attendu tant que la machine tourne (`PrepareGuestDisplayAsync` abandonnait après
+  ~26 min, et la machine restait « en installation »). Non fait : « Installer les outils invités » d'un Windows ARM déjà
+  installé (insère l'ISO, l'utilisateur lancerait l'installateur x64).
 - Détection de QEMU : un dossier dont `qemu-system --version` ne répond pas est écarté (il masquait un QEMU valide plus
   loin), et un dossier choisi dans les Paramètres qui n'existe plus est dit.
 - **QEMU dont une DLL manque** (issue 5, 02/12/2026 : installateur weilnetz du 01/12/2026, QEMU 11.1.90) : son `SDL2.dll`

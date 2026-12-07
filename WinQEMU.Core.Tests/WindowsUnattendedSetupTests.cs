@@ -34,6 +34,22 @@ public class WindowsUnattendedSetupTests
     }
 
     [Fact]
+    public void Windows_on_arm_gets_arm64_components_and_the_arm64_drivers()
+    {
+        var settings = Settings() with { Processor = "arm64" };
+        var document = Answer(settings);
+
+        Assert.All(document.Descendants(U + "component"), c => Assert.Equal("arm64", c.Attribute("processorArchitecture")!.Value));
+        Assert.All(Pass(document, "windowsPE").Descendants(U + "Path").Where(p => p.Value.Contains(@"\w11\", StringComparison.Ordinal)),
+            p => Assert.EndsWith(@"\w11\ARM64", p.Value, StringComparison.Ordinal));
+        // No virtio-win-guest-tools for ARM: drivers are added one by one, then the agent (x64, emulated by Windows).
+        var script = WindowsUnattendedSetup.FirstLogonScript;
+        Assert.Contains("pnputil.exe /add-driver", script);
+        // The agent's package rolls back on ARM (its x64 VSS DLL cannot be registered): taken out of it, service made by hand.
+        Assert.Contains("New-Service QEMU-GA", script);
+    }
+
+    [Fact]
     public void Windows_11s_hardware_check_is_still_lifted()
     {
         var paths = Pass(Answer(), "windowsPE").Descendants(U + "Path").Select(p => p.Value).ToList();

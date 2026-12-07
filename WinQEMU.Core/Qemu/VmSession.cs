@@ -124,7 +124,8 @@ namespace WinQEMU.Core.Qemu
                 EnsureUefiVarsStore();
                 // An unattended installation's own answer file is already there and must stay as written.
                 if (QemuArgumentBuilder.NeedsWindowsSetupStick(Config) && Config.UnattendedSetup == UnattendedSetupState.None)
-                    Services.WindowsSetupAnswer.WriteTo(QemuArgumentBuilder.GetWindowsSetupFolder(Config));
+                    Services.WindowsSetupAnswer.WriteTo(QemuArgumentBuilder.GetWindowsSetupFolder(Config),
+                        Config.Architecture == GuestArchitecture.Aarch64 ? "arm64" : "amd64");
 
                 var qmpPort = ReserveLoopbackPort();
                 int? clipboardPort = Config.EnableClipboard ? ReserveLoopbackPort() : null;

@@ -282,6 +282,24 @@ public class PlatformTests
     }
 
     [Fact]
+    public void Windows_on_arm_gets_ramfb_whatever_the_adapter()
+    {
+        // Windows has no virtio-gpu driver: its basic display kept drawing into a framebuffer virtio-gpu never showed.
+        var vm = Fixtures.Vm();
+        vm.GuestOs = "windows-11-arm64";
+        vm.Architecture = GuestArchitecture.Aarch64;
+        vm.Graphics = GraphicsAdapter.VirtioVga;
+        var devices = Fixtures.Values(Fixtures.Build(vm), "-device");
+
+        Assert.Contains("ramfb", devices);
+        Assert.DoesNotContain("virtio-gpu-pci", devices);
+    }
+
+    [Fact]
+    public void The_windows_arm_profile_gives_a_processor_with_the_atomics_windows_needs() =>
+        Assert.Equal("neoverse-n1", VmConfig.DefaultCpuModelFor("windows-11-arm64"));
+
+    [Fact]
     public void An_arm_machine_has_a_usb_keyboard_on_its_controller()
     {
         // 'virt' has no PS/2 keyboard: the console's keys, sent by QMP, reached nothing.
