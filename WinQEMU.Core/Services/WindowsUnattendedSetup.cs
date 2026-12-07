@@ -69,15 +69,18 @@ namespace WinQEMU.Core.Services
         private static readonly XNamespace Wcm = "http://schemas.microsoft.com/WMIConfig/2002/State";
 
         /// <summary>The settings for a new machine: language from the ISO, locale, keyboard and time zone from this PC.</summary>
-        public static UnattendedWindows ForHost(string userName, string password, string machineName, string isoPath, string guestOs)
+        public static UnattendedWindows ForHost(string userName, string password, string machineName, string isoPath, string guestOs,
+            Models.GuestArchitecture? architecture = null)
         {
+            // The processor the machine is created for; a former key (windows-11-arm64) carries its own.
+            var processor = architecture ?? Models.GuestOsCatalog.Find(guestOs)?.Architecture;
             var locale = CultureInfo.CurrentCulture.Name;
             var language = IsoFileReader.WindowsLanguage(isoPath) is { } fromIso
                 ? CultureInfo.GetCultureInfo(fromIso).Name
                 : CultureInfo.CurrentUICulture.Name;
             return new UnattendedWindows(userName.Trim(), password, ComputerNameFor(machineName), language, locale,
                 HostInputLocale(), TimeZoneInfo.Local.Id, guestOs == "windows-10" ? "w10" : "w11",
-                Models.GuestOsCatalog.Find(guestOs)?.Architecture == Models.GuestArchitecture.Aarch64 ? "arm64" : "amd64");
+                processor == Models.GuestArchitecture.Aarch64 ? "arm64" : "amd64");
         }
 
         /// <summary>

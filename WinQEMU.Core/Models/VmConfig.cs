@@ -62,8 +62,9 @@ namespace WinQEMU.Core.Models
         /// </summary>
         public static string DefaultCpuModelFor(string? guestOs, GuestArchitecture? architecture = null)
         {
-            var profile = guestOs is null ? null : GuestOsCatalog.Find(guestOs);
-            var processor = architecture ?? profile?.Architecture ?? GuestArchitecture.X86_64;
+            var named = guestOs is null ? null : GuestOsCatalog.Find(guestOs);
+            var processor = architecture ?? named?.Architecture ?? GuestArchitecture.X86_64;
+            var profile = guestOs is null ? null : GuestOsCatalog.Find(guestOs, processor);
             return (profile is not null && profile.Architecture == processor ? profile.CpuModel : null)
                    ?? GuestArchitectures.Of(processor).CpuModel;
         }

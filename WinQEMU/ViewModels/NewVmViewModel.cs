@@ -551,8 +551,11 @@ namespace WinQEMU.ViewModels
         /// </summary>
         // A new disk only: an installation partitions the whole disk, and an image brought in place (another
         // hypervisor's machine) was wiped.
+        // And only where it was seen to work: an installer for another processor may not be laid out alike (kernel path,
+        // drivers), and an unattended installation that stops halfway leaves nothing to say why.
         public bool CanInstallUnattended =>
             CreateNewDisk && BootFromIso && !string.IsNullOrWhiteSpace(IsoPath)
+            && SelectedProfile.Support == GuestOsSupport.Validated
             && (SelectedProfile.Family == "Windows"
                 ? SelectedProfile.Key != "windows-7" && Firmware == FirmwareType.Uefi
                 : LinuxUnattendedSetup.Supports(SelectedProfile.Key) && IsLinuxInstaller(SelectedProfile.Key, IsoPath));
@@ -828,7 +831,7 @@ namespace WinQEMU.ViewModels
             NicModel = NicModel,
             RtcLocalTime = RtcLocalTime,
             Unattended = UseUnattended && !IsLinuxUnattended
-                ? WindowsUnattendedSetup.ForHost(UnattendedUser, UnattendedPassword, UnattendedComputerName.Trim(), IsoPath, SelectedProfile.Key)
+                ? WindowsUnattendedSetup.ForHost(UnattendedUser, UnattendedPassword, UnattendedComputerName.Trim(), IsoPath, SelectedProfile.Key, SelectedProfile.Architecture)
                 : null,
             UnattendedLinux = UseUnattended && IsLinuxUnattended
                 ? UbuntuUnattendedSetup.ForHost(UnattendedUser, UnattendedPassword, UnattendedComputerName.Trim(), SelectedDesktop.Value)

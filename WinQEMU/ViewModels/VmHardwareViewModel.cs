@@ -682,7 +682,6 @@ namespace WinQEMU.ViewModels
         public IReadOnlyList<FirmwareType> FirmwareOptions { get; } = Enum.GetValues<FirmwareType>();
         public IReadOnlyList<AcceleratorType> AcceleratorOptions { get; } = Enum.GetValues<AcceleratorType>();
         public IReadOnlyList<GraphicsAdapter> GraphicsOptions { get; } = Enum.GetValues<GraphicsAdapter>();
-        public IReadOnlyList<GuestArchitecture> ArchitectureOptions { get; } = Enum.GetValues<GuestArchitecture>();
 
         private string _platformProblems = string.Empty;
         /// <summary>

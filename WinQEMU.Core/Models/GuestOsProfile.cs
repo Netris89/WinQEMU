@@ -22,6 +22,7 @@ namespace WinQEMU.Core.Models
     /// halfway through a failed setup.
     /// </param>
     /// <param name="CpuModel">The <c>-cpu</c> value a new machine gets, when <see cref="VmConfig.DefaultCpuModel"/> does not suit.</param>
+    /// <param name="Support">Whether this system has been seen working on this processor in WinQEMU, or only might.</param>
     public sealed record GuestOsProfile(
         string Key,
         string DisplayName,
@@ -37,11 +38,31 @@ namespace WinQEMU.Core.Models
         bool SuggestsVirtioDrivers,
         string Caveats = "",
         string? DownloadPage = null,
-        string? CpuModel = null)
+        string? CpuModel = null,
+        GuestOsSupport Support = GuestOsSupport.Validated)
     {
         public double DiskCapacityGb => DiskCapacityBytes / 1024d / 1024d / 1024d;
     }
 
+    /// <summary>
+    /// How far a system is known to work on a processor. There is no "incompatible": a pair that cannot work is simply not
+    /// in the catalog, so nothing offers it.
+    /// </summary>
+    public enum GuestOsSupport
+    {
+        /// <summary>Installed and started in WinQEMU on this processor.</summary>
+        Validated,
+
+        /// <summary>The system publishes an installer for this processor, and WinQEMU can build the machine, but no one has tried it here.</summary>
+        Experimental,
+    }
+
+    /// <summary>
+    /// The guest systems and the processors each runs on. One <see cref="GuestOsProfile"/> per system and processor: the
+    /// system's first one (x86-64 for all of them) is in <see cref="Systems"/>, the others in <see cref="Variants"/>, made
+    /// from it with only what differs. <see cref="VmConfig.GuestOs"/> holds the system's key and
+    /// <see cref="VmConfig.Architecture"/> the processor, so <see cref="Find(string, GuestArchitecture)"/> gives a machine's profile.
+    /// </summary>
     public static class GuestOsCatalog
     {
         private const long Gb = 1024L * 1024 * 1024;
@@ -55,20 +76,13 @@ namespace WinQEMU.Core.Models
 
         private static string VirtioCaveat => CoreText.GuestOsVirtioCaveat;
 
-        public static IReadOnlyList<GuestOsProfile> Profiles { get; } = new[]
+        /// <summary>One entry per system, on its first processor, in the wizard's order.</summary>
+        public static IReadOnlyList<GuestOsProfile> Systems { get; } = new[]
         {
             new GuestOsProfile("windows-11", "Windows 11", "Windows",
                 GuestArchitecture.X86_64, FirmwareType.Uefi,
                 4, 8192, 64 * Gb, DiskBus.Sata, NicModel.E1000e, true, true,
                 Windows11Caveat + " " + VirtioCaveat, "https://www.microsoft.com/software-download/windows11"),
-
-            // Windows on ARM, always emulated here. NVMe: its driver is inbox, where virtio-blk's would have to be loaded
-            // from the virtio-win disc. neoverse-n1: Windows 11 wants ARMv8.1 atomics, which cortex-a72 lacks.
-            new GuestOsProfile("windows-11-arm64", "Windows 11 ARM64", "Windows",
-                GuestArchitecture.Aarch64, FirmwareType.Uefi,
-                4, 4096, 64 * Gb, DiskBus.Nvme, NicModel.VirtioNet, true, true,
-                Windows11Caveat + " " + CoreText.GuestOsArm64Caveat,
-                "https://www.microsoft.com/software-download/windows11arm64", "neoverse-n1"),
 
             new GuestOsProfile("windows-10", "Windows 10", "Windows",
                 GuestArchitecture.X86_64, FirmwareType.Uefi,
@@ -107,17 +121,6 @@ namespace WinQEMU.Core.Models
                 GuestArchitecture.X86_64, FirmwareType.Uefi,
                 2, 4096, 32 * Gb, DiskBus.VirtioBlk, NicModel.VirtioNet, false, false),
 
-            new GuestOsProfile("linux-arm64", "Linux ARM64", "Linux",
-                GuestArchitecture.Aarch64, FirmwareType.Uefi,
-                2, 4096, 32 * Gb, DiskBus.VirtioBlk, NicModel.VirtioNet, false, false,
-                CoreText.GuestOsArm64Caveat, "https://ubuntu.com/download/server/arm"),
-
-            // Other processors, always emulated. Alpine has an ISO for each, and is what they were tried with.
-            Emulated("linux-armv7", "Linux ARMv7", GuestArchitecture.Arm, "https://alpinelinux.org/downloads/"),
-            Emulated("linux-riscv64", "Linux RISC-V 64", GuestArchitecture.Riscv64, "https://alpinelinux.org/downloads/"),
-            Emulated("linux-loongarch64", "Linux LoongArch64", GuestArchitecture.Loongarch64, "https://alpinelinux.org/downloads/"),
-            Emulated("linux-i386", "Linux x86 (i386)", GuestArchitecture.I386, "https://alpinelinux.org/downloads/"),
-
             // FreeBSD and the firewalls built on it have virtio drivers in their kernel (vtblk, vtnet). "BSD" rather
             // than "Linux": the guest tools, shared folders and unattended installation are Linux and Windows only.
             Bsd("freebsd", "FreeBSD", 2, 2048, 20, "https://www.freebsd.org/where/"),
@@ -143,22 +146,142 @@ namespace WinQEMU.Core.Models
         /// </summary>
         public const string BsdCpuModel = "qemu64,+sse4.1,+sse4.2,+popcnt,+aes,+ssse3,+xsave,-hypervisor";
 
-        /// <summary>A Linux for a processor WinQEMU emulates (TCG): UEFI, virtio disk and card, modest sizes.</summary>
-        private static GuestOsProfile Emulated(string key, string name, GuestArchitecture architecture, string page) =>
-            new(key, name, "Linux", architecture, FirmwareType.Uefi, 2, 2048, 16 * Gb,
-                DiskBus.VirtioBlk, NicModel.VirtioNet, false, false, CoreText.GuestOsArm64Caveat, page);
-
         private static GuestOsProfile Bsd(string key, string name, int cpus, int memoryMb, int diskGb, string page,
             string caveats = "") =>
             new(key, name, "BSD", GuestArchitecture.X86_64, FirmwareType.Uefi, cpus, memoryMb, diskGb * Gb,
                 DiskBus.VirtioBlk, NicModel.VirtioNet, false, false, caveats, page, BsdCpuModel);
 
-        public static GuestOsProfile Default => Profiles.First(p => p.Key == "linux");
+        /// <summary>
+        /// The systems on their other processors, always emulated on this PC. Validated: installed and started here
+        /// (Alpine 3.25 on each, Windows 11 ARM64 unattended). Experimental: the system publishes an installer for that
+        /// processor and the machine is built as for a validated one, untried. A system on a processor it does not list is
+        /// not offered at all.
+        /// </summary>
+        public static IReadOnlyList<GuestOsProfile> Variants { get; } = new[]
+        {
+            // Windows on ARM. NVMe: its driver is inbox, where virtio-blk's would have to be loaded from the virtio-win
+            // disc. neoverse-n1: Windows 11 wants ARMv8.1 atomics, which cortex-a72 lacks. 4 GB: emulated, more is wasted.
+            On("windows-11", GuestArchitecture.Aarch64, GuestOsSupport.Validated) with
+            {
+                MemoryMb = 4096, DiskBus = DiskBus.Nvme, NicModel = NicModel.VirtioNet, CpuModel = "neoverse-n1",
+                Caveats = Windows11Caveat + " " + CoreText.GuestOsArm64Caveat,
+                DownloadPage = "https://www.microsoft.com/software-download/windows11arm64",
+            },
+
+            On("ubuntu", GuestArchitecture.Aarch64) with { DownloadPage = "https://ubuntu.com/download/server/arm" },
+            On("ubuntu", GuestArchitecture.Riscv64) with { DownloadPage = "https://ubuntu.com/download/risc-v" },
+            On("debian", GuestArchitecture.Aarch64) with { DownloadPage = "https://www.debian.org/distrib/netinst" },
+            On("debian", GuestArchitecture.Arm) with { DownloadPage = "https://www.debian.org/distrib/netinst" },
+            On("debian", GuestArchitecture.Riscv64) with { DownloadPage = "https://www.debian.org/distrib/netinst" },
+            On("fedora", GuestArchitecture.Aarch64),
+            On("opensuse", GuestArchitecture.Aarch64),
+
+            // Alpine has an ISO for every processor WinQEMU runs, and is what each was tried with.
+            On("alpine", GuestArchitecture.Aarch64, GuestOsSupport.Validated),
+            On("alpine", GuestArchitecture.Arm, GuestOsSupport.Validated),
+            On("alpine", GuestArchitecture.Riscv64, GuestOsSupport.Validated),
+            On("alpine", GuestArchitecture.Loongarch64, GuestOsSupport.Validated),
+            On("alpine", GuestArchitecture.I386, GuestOsSupport.Validated),
+
+            // The sizes and download pages of the "Linux ARM64"… profiles these replace.
+            On("linux", GuestArchitecture.Aarch64) with { DownloadPage = "https://ubuntu.com/download/server/arm" },
+            Small(On("linux", GuestArchitecture.Arm)),
+            Small(On("linux", GuestArchitecture.Riscv64)),
+            Small(On("linux", GuestArchitecture.Loongarch64)),
+            Small(On("linux", GuestArchitecture.I386)),
+
+            // On a PC the BSD model hides the hypervisor from FreeBSD; elsewhere, On gives the processor's own model.
+            On("freebsd", GuestArchitecture.Aarch64),
+            On("freebsd", GuestArchitecture.Riscv64),
+
+            // Not "BIOS and SATA, which almost any system can boot from": on a virt board it is UEFI and virtio.
+            On("other", GuestArchitecture.Aarch64) with { Caveats = CoreText.GuestOsArm64Caveat },
+            On("other", GuestArchitecture.Arm) with { Caveats = CoreText.GuestOsArm64Caveat },
+            On("other", GuestArchitecture.Riscv64) with { Caveats = CoreText.GuestOsArm64Caveat },
+            On("other", GuestArchitecture.Loongarch64) with { Caveats = CoreText.GuestOsArm64Caveat },
+            On("other", GuestArchitecture.I386) with { Caveats = CoreText.GuestOsArm64Caveat },
+        };
+
+        /// <summary>The sizes of the profiles each emulated processor once had as "Linux ARMv7"…: 2 GB, 16 GB.</summary>
+        private static GuestOsProfile Small(GuestOsProfile profile) =>
+            profile with { MemoryMb = 2048, DiskCapacityBytes = 16 * Gb, DownloadPage = "https://alpinelinux.org/downloads/" };
+
+        /// <summary>
+        /// <paramref name="key"/> on another processor. What a <c>virt</c> board lacks is replaced: UEFI (QEMU has no BIOS
+        /// for it), virtio disk and card (no SATA, IDE or PC cards), the processor's own model (a PC model is unknown to its
+        /// emulator); and the warning that it is emulated.
+        /// </summary>
+        private static GuestOsProfile On(string key, GuestArchitecture architecture,
+            GuestOsSupport support = GuestOsSupport.Experimental)
+        {
+            var system = Systems.First(p => p.Key == key);
+            var pc = GuestArchitectures.Of(architecture).IsPc;
+            return system with
+            {
+                Architecture = architecture,
+                Support = support,
+                Firmware = pc ? system.Firmware : FirmwareType.Uefi,
+                DiskBus = pc ? system.DiskBus : DiskBus.VirtioBlk,
+                NicModel = pc ? system.NicModel : NicModel.VirtioNet,
+                CpuModel = null,
+                Caveats = string.IsNullOrEmpty(system.Caveats)
+                    ? CoreText.GuestOsArm64Caveat
+                    : system.Caveats + " " + CoreText.GuestOsArm64Caveat,
+            };
+        }
+
+        /// <summary>
+        /// The keys of the profiles that were one processor of a system, before a system could have several. Machines
+        /// created under them keep their key, which finds the same settings under the name it had.
+        /// </summary>
+        private static readonly (string Key, string Name, string System, GuestArchitecture Architecture)[] FormerKeys =
+        {
+            ("windows-11-arm64", "Windows 11 ARM64", "windows-11", GuestArchitecture.Aarch64),
+            ("linux-arm64", "Linux ARM64", "linux", GuestArchitecture.Aarch64),
+            ("linux-armv7", "Linux ARMv7", "linux", GuestArchitecture.Arm),
+            ("linux-riscv64", "Linux RISC-V 64", "linux", GuestArchitecture.Riscv64),
+            ("linux-loongarch64", "Linux LoongArch64", "linux", GuestArchitecture.Loongarch64),
+            ("linux-i386", "Linux x86 (i386)", "linux", GuestArchitecture.I386),
+        };
+
+        /// <summary>
+        /// What the creation wizard lists until it has a processor list of its own: each system, followed by the former
+        /// per-processor profiles made from it, which carry their processor.
+        /// </summary>
+        public static IReadOnlyList<GuestOsProfile> Profiles { get; } = Systems
+            .SelectMany(system => FormerKeys.Where(f => f.System == system.Key)
+                .Select(f => Variants.First(v => v.Key == f.System && v.Architecture == f.Architecture)
+                    with { Key = f.Key, DisplayName = f.Name })
+                .Prepend(system))
+            .ToList();
+
+        public static GuestOsProfile Default => Systems.First(p => p.Key == "linux");
 
         /// <summary>The families in catalog order (Windows, Linux, BSD, Other): the wizard's first choice, as in VMware's.</summary>
-        public static IReadOnlyList<string> Families { get; } = Profiles.Select(p => p.Family).Distinct().ToList();
+        public static IReadOnlyList<string> Families { get; } = Systems.Select(p => p.Family).Distinct().ToList();
 
+        /// <summary>The system <paramref name="key"/> names, on its first processor (or the one a former key carries).</summary>
         public static GuestOsProfile? Find(string key) =>
             Profiles.FirstOrDefault(p => string.Equals(p.Key, key, StringComparison.OrdinalIgnoreCase));
+
+        /// <summary>
+        /// The system <paramref name="key"/> names on <paramref name="architecture"/>: a machine's profile. A pair the
+        /// catalog does not list (a descriptor written by hand) gives the system on its first processor, which still
+        /// tells its family.
+        /// </summary>
+        public static GuestOsProfile? Find(string key, GuestArchitecture architecture)
+        {
+            var named = Find(key);
+            if (named is null || named.Architecture == architecture)
+                return named;
+            var former = FormerKeys.FirstOrDefault(f => string.Equals(f.Key, key, StringComparison.OrdinalIgnoreCase));
+            return ArchitecturesOf(former.System ?? named.Key).FirstOrDefault(p => p.Architecture == architecture) ?? named;
+        }
+
+        /// <summary>The processors a system runs on, its first one first: what the wizard's processor list will offer.</summary>
+        public static IReadOnlyList<GuestOsProfile> ArchitecturesOf(string key) =>
+            Systems.Concat(Variants)
+                .Where(p => string.Equals(p.Key, key, StringComparison.OrdinalIgnoreCase))
+                .ToList();
     }
 }
