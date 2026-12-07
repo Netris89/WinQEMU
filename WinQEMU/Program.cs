@@ -37,6 +37,7 @@ namespace WinQEMU
 
             // Before QEMU is first probed: a QEMU refused by Smart App Control must exit, not wait behind an error box.
             Core.Qemu.AppControl.FailLoaderErrorsInChildren();
+            AskedBeforeQemuAtShutdown();
             ApplyLanguage(Core.Services.AppSettings.Load().Language);
             // The winqemu command starting WinQEMU while it was still starting: no window for that one either.
             main.Activated += (_, e) =>
@@ -76,7 +77,25 @@ namespace WinQEMU
             }
         }
 
+        /// <summary>
+        /// Windows ends processes one after the other, highest shutdown level first, and stops at the first that refuses.
+        /// QEMU, a console program, answers its turn (CTRL_SHUTDOWN_EVENT) by powering its guest off at once, and all
+        /// processes share the default level (0x280), so the order between WinQEMU and its QEMUs was chance: on a real
+        /// restart (06/12/2026, Ubuntu running) Windows logged WinQEMU's refusal, but the QEMU had already been ended,
+        /// WinQEMU then saw no machine left, quit, and Windows went on; the guest's journal stopped with no shutdown. Simulated
+        /// messages, sent to WinQEMU alone, never showed it. The highest level an application may take puts WinQEMU first,
+        /// and its refusal now comes before any QEMU is touched.
+        /// </summary>
+        private static void AskedBeforeQemuAtShutdown()
+        {
+            if (!SetProcessShutdownParameters(0x3FF, 0))
+                System.Diagnostics.Debug.WriteLine($"SetProcessShutdownParameters failed ({System.Runtime.InteropServices.Marshal.GetLastWin32Error()}).");
+        }
+
         [System.Runtime.InteropServices.DllImport("user32.dll")]
         private static extern bool AllowSetForegroundWindow(uint processId);
+
+        [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool SetProcessShutdownParameters(uint level, uint flags);
     }
 }

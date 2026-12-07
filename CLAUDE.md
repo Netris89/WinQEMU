@@ -985,7 +985,15 @@ Fedora) : image 1966 × 1524 et fichier (`FileDrop`) du même PNG, menu volant a
   Ubuntu… », tenu à jour) qui place WinQEMU sur l'écran « ces applications empêchent l'arrêt » ; les invités reçoivent
   le bouton d'alimentation, et WinQEMU quitte une fois tous arrêtés, ce qui laisse Windows continuer. Annulé
   (`WM_ENDSESSION` faux), WinQEMU reste ; les invités déjà priés s'arrêtent quand même. Vérifié en envoyant ces
-  messages à la fenêtre (Ubuntu éteint par lui-même, code 0, puis WinQEMU fermé) ; pas sur un vrai arrêt de Windows.
+  messages à la fenêtre (Ubuntu éteint par lui-même, code 0, puis WinQEMU fermé). **Sur un vrai redémarrage, l'invité
+  était coupé** (06/12/2026) : Windows passe les processus l'un après l'autre et s'arrête au premier qui refuse ; QEMU,
+  programme console, répond à son tour (`CTRL_SHUTDOWN_EVENT`) en éteignant l'invité aussitôt, et tous avaient le rang par
+  défaut (0x280). QEMU passé avant WinQEMU, l'invité était coupé, WinQEMU ne voyait plus de machine, se fermait, et Windows
+  continuait (refus au journal, session fermée 1,4 s après). Des messages simulés, envoyés à WinQEMU seul, ne le montrent
+  pas. **WinQEMU prend le rang 0x3FF** (`Program.AskedBeforeQemuAtShutdown`), consulté avant tout QEMU. Vérifié par un vrai
+  redémarrage (07/12/2026, Ubuntu en marche) : refus à 09:23:09.5, `guest-shutdown` dans l'invité 0,1 s après, journal
+  arrêté proprement 4 s plus tard, WinQEMU fermé. Pour essayer : `shutdown /r /t 0` ou le menu Démarrer, jamais
+  `/t N` avec N > 0 (qui force la fermeture des applications).
 - **Tout arrêter (quitter, arrêt de Windows) : relancé jusqu'au bout** (`MainViewModel.KeepShuttingDownAllAsync`, relecture du
   13/11/2026). Seules les machines en marche étaient priées, mais toutes les vivantes attendues : une machine en cours de
   démarrage, ou dont l'invité avait ignoré le bouton (Debian qui démarre), faisait attendre Windows jusqu'à ce que
