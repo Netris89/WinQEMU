@@ -56,9 +56,17 @@ namespace WinQEMU.Core.Models
         public const string DefaultCpuModel =
             "qemu64,+sse4.1,+sse4.2,+popcnt,+aes,+ssse3,+xsave,+avx,+avx2,+bmi1,+bmi2,+fma,+f16c,+movbe,+abm";
 
-        /// <summary>What a new machine of this system gets: its profile's model, if it has one (FreeBSD), else the default.</summary>
-        public static string DefaultCpuModelFor(string? guestOs) =>
-            (guestOs is null ? null : GuestOsCatalog.Find(guestOs)?.CpuModel) ?? DefaultCpuModel;
+        /// <summary>
+        /// What a new machine of this system gets: its profile's model, if it has one (FreeBSD), else that of its processor
+        /// (<paramref name="architecture"/> when given, the profile's otherwise).
+        /// </summary>
+        public static string DefaultCpuModelFor(string? guestOs, GuestArchitecture? architecture = null)
+        {
+            var profile = guestOs is null ? null : GuestOsCatalog.Find(guestOs);
+            var processor = architecture ?? profile?.Architecture ?? GuestArchitecture.X86_64;
+            return (profile is not null && profile.Architecture == processor ? profile.CpuModel : null)
+                   ?? GuestArchitectures.Of(processor).CpuModel;
+        }
 
         private string _cpuModel = DefaultCpuModel;
         /// <summary>The model and its feature flags; empty for <see cref="DefaultCpuModel"/>.</summary>

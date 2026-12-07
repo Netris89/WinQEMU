@@ -415,11 +415,10 @@ namespace WinQEMU.ViewModels
                 if (installation is null)
                     return "—";
 
-                var available = new List<string>();
-                if (installation.SupportsUefi(GuestArchitecture.X86_64, secureBoot: false))
-                    available.Add("UEFI x86-64");
-                if (installation.SupportsUefi(GuestArchitecture.Aarch64, secureBoot: false))
-                    available.Add("UEFI ARM64");
+                var available = GuestArchitectures.All
+                    .Where(info => installation.SupportsUefi(info.Architecture, secureBoot: false))
+                    .Select(info => "UEFI " + info.Name)
+                    .ToList();
 
                 return available.Count == 0
                     ? ShellText.FirmwareNone
@@ -427,12 +426,7 @@ namespace WinQEMU.ViewModels
             }
         }
 
-        private static string DescribeArchitecture(GuestArchitecture architecture) => architecture switch
-        {
-            GuestArchitecture.X86_64 => "x86-64",
-            GuestArchitecture.Aarch64 => "ARM64",
-            _ => architecture.ToString()
-        };
+        private static string DescribeArchitecture(GuestArchitecture architecture) => GuestArchitectures.Of(architecture).Name;
 
         public string LibraryRootDisplay => Settings.EffectiveLibraryRoot;
 

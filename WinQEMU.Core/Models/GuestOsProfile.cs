@@ -104,6 +104,12 @@ namespace WinQEMU.Core.Models
                 2, 4096, 32 * Gb, DiskBus.VirtioBlk, NicModel.VirtioNet, false, false,
                 CoreText.GuestOsArm64Caveat, "https://ubuntu.com/download/server/arm"),
 
+            // Other processors, always emulated. Alpine has an ISO for each, and is what they were tried with.
+            Emulated("linux-armv7", "Linux ARMv7", GuestArchitecture.Arm, "https://alpinelinux.org/downloads/"),
+            Emulated("linux-riscv64", "Linux RISC-V 64", GuestArchitecture.Riscv64, "https://alpinelinux.org/downloads/"),
+            Emulated("linux-loongarch64", "Linux LoongArch64", GuestArchitecture.Loongarch64, "https://alpinelinux.org/downloads/"),
+            Emulated("linux-i386", "Linux x86 (i386)", GuestArchitecture.I386, "https://alpinelinux.org/downloads/"),
+
             // FreeBSD and the firewalls built on it have virtio drivers in their kernel (vtblk, vtnet). "BSD" rather
             // than "Linux": the guest tools, shared folders and unattended installation are Linux and Windows only.
             Bsd("freebsd", "FreeBSD", 2, 2048, 20, "https://www.freebsd.org/where/"),
@@ -128,6 +134,11 @@ namespace WinQEMU.Core.Models
         /// process took a signal); on the v2 model it used to be, 9 out of 9 reached the installer.
         /// </summary>
         public const string BsdCpuModel = "qemu64,+sse4.1,+sse4.2,+popcnt,+aes,+ssse3,+xsave,-hypervisor";
+
+        /// <summary>A Linux for a processor WinQEMU emulates (TCG): UEFI, virtio disk and card, modest sizes.</summary>
+        private static GuestOsProfile Emulated(string key, string name, GuestArchitecture architecture, string page) =>
+            new(key, name, "Linux", architecture, FirmwareType.Uefi, 2, 2048, 16 * Gb,
+                DiskBus.VirtioBlk, NicModel.VirtioNet, false, false, CoreText.GuestOsArm64Caveat, page);
 
         private static GuestOsProfile Bsd(string key, string name, int cpus, int memoryMb, int diskGb, string page,
             string caveats = "") =>

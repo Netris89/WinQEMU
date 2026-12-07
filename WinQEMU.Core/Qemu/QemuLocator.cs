@@ -13,12 +13,7 @@ namespace WinQEMU.Core.Qemu
     /// </summary>
     public static class QemuLocator
     {
-        public static string SystemBinaryName(GuestArchitecture architecture) => architecture switch
-        {
-            GuestArchitecture.X86_64 => "qemu-system-x86_64.exe",
-            GuestArchitecture.Aarch64 => "qemu-system-aarch64.exe",
-            _ => throw new ArgumentOutOfRangeException(nameof(architecture))
-        };
+        public static string SystemBinaryName(GuestArchitecture architecture) => GuestArchitectures.Of(architecture).BinaryName;
 
         /// <summary>
         /// Probes for QEMU. <paramref name="configuredDirectory"/> comes from application settings
@@ -110,11 +105,9 @@ namespace WinQEMU.Core.Qemu
                         Version = version,
                         WhpxInBuild = await ProbeWhpxAsync(primary, cancellationToken).ConfigureAwait(false),
                         Platform = HypervisorPlatform.Probe(),
-                        UefiCodeX64 = FindFirmware(directory, "edk2-x86_64-code.fd", "OVMF_CODE.fd", "OVMF_CODE_4M.fd"),
+                        UefiCode = FindFirmware(directory, info => info.UefiCode),
                         UefiCodeX64SecureBoot = FindFirmware(directory, "edk2-x86_64-secure-code.fd", "OVMF_CODE.secboot.fd"),
-                        UefiVarsTemplateX64 = FindFirmware(directory, "edk2-i386-vars.fd", "OVMF_VARS.fd", "OVMF_VARS_4M.fd"),
-                        UefiCodeAarch64 = FindFirmware(directory, "edk2-aarch64-code.fd", "AAVMF_CODE.fd"),
-                        UefiVarsTemplateAarch64 = FindFirmware(directory, "edk2-arm-vars.fd", "AAVMF_VARS.fd")
+                        UefiVarsTemplates = FindFirmware(directory, info => info.UefiVars)
                     },
                     Rejected = rejected
                 };
@@ -178,6 +171,17 @@ namespace WinQEMU.Core.Qemu
                 if (trimmed.Length > 0)
                     yield return trimmed;
             }
+        }
+
+        /// <summary>One firmware file per architecture that has one.</summary>
+        private static Dictionary<GuestArchitecture, string> FindFirmware(
+            string directory, Func<GuestArchitectureInfo, IReadOnlyList<string>> fileNames)
+        {
+            var found = new Dictionary<GuestArchitecture, string>();
+            foreach (var info in GuestArchitectures.All)
+                if (FindFirmware(directory, fileNames(info).ToArray()) is { } path)
+                    found[info.Architecture] = path;
+            return found;
         }
 
         private static string? FindFirmware(string directory, params string[] fileNames)

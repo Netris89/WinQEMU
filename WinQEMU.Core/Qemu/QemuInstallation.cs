@@ -31,12 +31,21 @@ namespace WinQEMU.Core.Qemu
             init => WhpxInBuild = value;
         }
 
-        /// <summary>Read-only UEFI firmware volume, keyed by architecture and secure-boot flag.</summary>
-        public string? UefiCodeX64 { get; init; }
+        /// <summary>Read-only UEFI firmware per architecture (<see cref="GuestArchitectureInfo.UefiCode"/>).</summary>
+        public IReadOnlyDictionary<GuestArchitecture, string> UefiCode { get; init; } = new Dictionary<GuestArchitecture, string>();
+
+        /// <summary>The empty variable store per architecture, copied into each machine's folder.</summary>
+        public IReadOnlyDictionary<GuestArchitecture, string> UefiVarsTemplates { get; init; } = new Dictionary<GuestArchitecture, string>();
+
+        /// <summary>x86-64 only: Secure Boot needs SMM, which only the PC has here.</summary>
         public string? UefiCodeX64SecureBoot { get; init; }
-        public string? UefiVarsTemplateX64 { get; init; }
-        public string? UefiCodeAarch64 { get; init; }
-        public string? UefiVarsTemplateAarch64 { get; init; }
+
+        public string? UefiCodeFor(GuestArchitecture architecture, bool secureBoot) =>
+            secureBoot
+                ? architecture == GuestArchitecture.X86_64 ? UefiCodeX64SecureBoot : null
+                : UefiCode.GetValueOrDefault(architecture);
+
+        public string? UefiVarsTemplateFor(GuestArchitecture architecture) => UefiVarsTemplates.GetValueOrDefault(architecture);
 
         public bool SupportsArchitecture(GuestArchitecture architecture) =>
             SystemBinaries.ContainsKey(architecture);
@@ -52,15 +61,8 @@ namespace WinQEMU.Core.Qemu
         }
 
         /// <summary>True when UEFI boot can be offered for the given architecture and secure-boot mode.</summary>
-        public bool SupportsUefi(GuestArchitecture architecture, bool secureBoot) => architecture switch
-        {
-            GuestArchitecture.X86_64 => secureBoot
-                ? UefiCodeX64SecureBoot is not null && UefiVarsTemplateX64 is not null
-                : UefiCodeX64 is not null && UefiVarsTemplateX64 is not null,
-            GuestArchitecture.Aarch64 => !secureBoot
-                && UefiCodeAarch64 is not null && UefiVarsTemplateAarch64 is not null,
-            _ => false
-        };
+        public bool SupportsUefi(GuestArchitecture architecture, bool secureBoot) =>
+            UefiCodeFor(architecture, secureBoot) is not null && UefiVarsTemplateFor(architecture) is not null;
     }
 
     /// <summary>A directory that looked like QEMU but could not be used, with the reason why.</summary>

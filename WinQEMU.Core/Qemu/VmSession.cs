@@ -1498,9 +1498,7 @@ namespace WinQEMU.Core.Qemu
             if (File.Exists(target))
                 return;
 
-            var template = Config.Architecture == GuestArchitecture.Aarch64
-                ? _installation.UefiVarsTemplateAarch64
-                : _installation.UefiVarsTemplateX64;
+            var template = _installation.UefiVarsTemplateFor(Config.Architecture);
 
             if (template is null)
                 throw new QemuNotAvailableException(

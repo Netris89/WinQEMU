@@ -225,7 +225,22 @@ Installer ne met à jour que vers plus haut.
   était effacée).
 - Dossier affiché = dossier créé (`VmLibrary.FolderFor` : nom en ASCII, numéroté s'il est pris ; l'assistant montrait
   « Débian » quand « Debian (2) » était créé). Création ratée (qemu-img, ISO sans installateur) : dossier supprimé.
-- ARM64 : BIOS et disques SATA/IDE refusés par `Validate` (écran vide, ou QEMU arrêté faute de bus `ide.N`).
+- **Six processeurs** (`Models.GuestArchitectures`, 07/12/2026, demandé par la PR 7 de Netris89) : ceux pour lesquels QEMU
+  fournit un firmware UEFI edk2 et une machine que WinQEMU sait remplir. x86-64 et x86 i386 (q35 ; `qemu-system-i386` n'a
+  pas WHPX dans ce build : toujours émulé), ARM64, ARMv7, RISC-V 64, LoongArch64 (carte `virt`). La table donne binaire,
+  machine, modèle de processeur, firmware et magasin de variables, hôte natif ; détection (`QemuInstallation.UefiCode`,
+  `UefiVarsTemplates`), validation, ligne de commande et profils (« Linux ARMv7 »…) la lisent. Écartés : ppc64, ppc,
+  sparc64, s390x (autres firmwares et machines : SLOF, OpenBIOS, CCW sans écran), et les cartes de microcontrôleurs.
+  Une nouvelle valeur de `GuestArchitecture` se met **à la fin** (écrite par son nom dans les descripteurs).
+- ARM64 et les autres cartes `virt` : BIOS et disques SATA/IDE refusés par `Validate` (écran vide, ou QEMU arrêté faute de
+  bus `ide.N`). **Aucune machine ARM64 n'avait jamais démarré** (vu par Netris89) : elle recevait le modèle de processeur du
+  PC (« unable to find CPU model 'qemu64' ») et `-vga virtio` (« Virtio VGA not available »). Désormais le modèle de son
+  processeur (un modèle de PC déjà enregistré est remplacé à la construction), `-vga none` et `virtio-gpu-pci` (`ramfb`
+  pour « standard »), et un `usb-kbd` : `virt` n'a pas de clavier PS/2, et les touches de la console, envoyées par QMP,
+  n'arrivaient nulle part. **Vérifié dans l'app sur les cinq nouveaux** avec les ISO Alpine 3.25 (`E:\ISO`, machines
+  `E:\VMs\Alpine …`) : firmware, noyau et invite de connexion (2 à 5 min sous TCG), image à la taille du panneau, `root`
+  tapé par `input-send-event` (scancodes, comme la console) et session ouverte ; ARM64 avec le modèle de PC enregistré.
+  Souris (`usb-tablet`) non essayée : pas de bureau dans ces ISO.
 - Détection de QEMU : un dossier dont `qemu-system --version` ne répond pas est écarté (il masquait un QEMU valide plus
   loin), et un dossier choisi dans les Paramètres qui n'existe plus est dit.
 - **QEMU dont une DLL manque** (issue 5, 02/12/2026 : installateur weilnetz du 01/12/2026, QEMU 11.1.90) : son `SDL2.dll`

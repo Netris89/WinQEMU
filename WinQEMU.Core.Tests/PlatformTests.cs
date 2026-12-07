@@ -173,6 +173,136 @@ public class PlatformTests
         Assert.Equal("virt", Fixtures.Value(Fixtures.Build(arm), "-machine"));
     }
 
+    [Theory]
+    [InlineData(GuestArchitecture.Arm, "cortex-a15", "edk2-arm-code.fd")]
+    [InlineData(GuestArchitecture.Riscv64, "rv64", "edk2-riscv-code.fd")]
+    [InlineData(GuestArchitecture.Loongarch64, "la464", "edk2-loongarch64-code.fd")]
+    [InlineData(GuestArchitecture.Aarch64, "cortex-a72", "edk2-aarch64-code.fd")]
+    public void Each_virt_board_gets_its_processor_firmware_and_devices(GuestArchitecture architecture, string cpu, string firmware)
+    {
+        var vm = Fixtures.Vm();
+        vm.Architecture = architecture;
+        vm.CpuModel = VmConfig.DefaultCpuModel;
+        var args = Fixtures.Build(vm);
+
+        Assert.Equal("virt", Fixtures.Value(args, "-machine"));
+        Assert.Equal("tcg,thread=multi", Fixtures.Value(args, "-accel"));
+        Assert.Equal(cpu, Fixtures.Value(args, "-cpu"));
+        Assert.Contains(Fixtures.Values(args, "-drive"), d => d.StartsWith("if=pflash") && d.EndsWith(firmware));
+        Assert.Equal("none", Fixtures.Value(args, "-vga"));
+        Assert.Contains("usb-kbd", Fixtures.Values(args, "-device"));
+    }
+
+    [Fact]
+    public void A_32_bit_pc_is_a_q35_with_ia32_firmware_always_emulated()
+    {
+        // This build of qemu-system-i386 has no WHPX: asked for it, the machine would not start.
+        var vm = Fixtures.Vm();
+        vm.Architecture = GuestArchitecture.I386;
+        vm.CpuModel = "";
+        var args = Fixtures.Build(vm);
+
+        Assert.Equal("q35,vmport=off", Fixtures.Value(args, "-machine"));
+        Assert.Equal("tcg,thread=multi", Fixtures.Value(args, "-accel"));
+        Assert.Equal("qemu32", Fixtures.Value(args, "-cpu"));
+        Assert.Contains(Fixtures.Values(args, "-drive"), d => d.StartsWith("if=pflash") && d.EndsWith("edk2-i386-code.fd"));
+        Assert.DoesNotContain("usb-kbd", Fixtures.Values(args, "-device"));
+    }
+
+    [Fact]
+    public void Every_architecture_has_its_own_emulator_and_firmware() =>
+        Assert.All(GuestArchitectures.All, info =>
+        {
+            Assert.Equal(info.Architecture, GuestArchitectures.Of(info.Architecture).Architecture);
+            Assert.StartsWith("qemu-system-", info.BinaryName);
+            Assert.NotEmpty(info.UefiCode);
+            Assert.NotEmpty(info.UefiVars);
+            Assert.NotEmpty(info.CpuModel);
+        });
+
+    [Theory]
+    [InlineData("linux-armv7", GuestArchitecture.Arm, "cortex-a15")]
+    [InlineData("linux-riscv64", GuestArchitecture.Riscv64, "rv64")]
+    [InlineData("linux-loongarch64", GuestArchitecture.Loongarch64, "la464")]
+    [InlineData("linux-i386", GuestArchitecture.I386, "qemu32")]
+    public void The_profile_of_each_processor_gives_its_model(string guestOs, GuestArchitecture architecture, string cpu)
+    {
+        Assert.Equal(architecture, GuestOsCatalog.Find(guestOs)!.Architecture);
+        Assert.Equal(cpu, VmConfig.DefaultCpuModelFor(guestOs));
+    }
+
+    [Fact]
+    public void A_profile_model_is_not_given_to_another_processor() =>
+        // FreeBSD's PC model, asked for an ARM64 machine (the hardware page's "Defaults"): ARM64's instead.
+        Assert.Equal("cortex-a72", VmConfig.DefaultCpuModelFor("freebsd", GuestArchitecture.Aarch64));
+
+    [Theory]
+    [InlineData(VmConfig.DefaultCpuModel)]
+    [InlineData("")]
+    [InlineData("qemu64,+sse4.1,+aes")]
+    [InlineData("x86-64-v2")]
+    public void An_arm_machine_never_gets_a_pc_processor(string stored)
+    {
+        // qemu-system-aarch64 stopped on "unable to find CPU model 'qemu64'": no ARM64 machine had ever started.
+        var vm = Fixtures.Vm();
+        vm.Architecture = GuestArchitecture.Aarch64;
+        vm.CpuModel = stored;
+
+        Assert.Equal(GuestArchitectures.Of(GuestArchitecture.Aarch64).CpuModel, Fixtures.Value(Fixtures.Build(vm), "-cpu"));
+    }
+
+    [Fact]
+    public void An_arm_machine_keeps_an_arm_processor_it_was_given()
+    {
+        var vm = Fixtures.Vm();
+        vm.Architecture = GuestArchitecture.Aarch64;
+        vm.CpuModel = "neoverse-n1";
+
+        Assert.Equal("neoverse-n1", Fixtures.Value(Fixtures.Build(vm), "-cpu"));
+    }
+
+    [Fact]
+    public void The_arm64_profile_gives_an_arm_processor() =>
+        Assert.Equal(GuestArchitectures.Of(GuestArchitecture.Aarch64).CpuModel, VmConfig.DefaultCpuModelFor("linux-arm64"));
+
+    [Theory]
+    [InlineData(GraphicsAdapter.VirtioVga, "virtio-gpu-pci")]
+    [InlineData(GraphicsAdapter.Qxl, "virtio-gpu-pci")]
+    [InlineData(GraphicsAdapter.Std, "ramfb")]
+    public void An_arm_machine_gets_a_display_arm_has(GraphicsAdapter graphics, string device)
+    {
+        // "-vga virtio" stopped qemu-system-aarch64 on "Virtio VGA not available".
+        var vm = Fixtures.Vm();
+        vm.Architecture = GuestArchitecture.Aarch64;
+        vm.Graphics = graphics;
+        var args = Fixtures.Build(vm);
+
+        Assert.Equal("none", Fixtures.Value(args, "-vga"));
+        Assert.Contains(device, Fixtures.Values(args, "-device"));
+    }
+
+    [Fact]
+    public void An_arm_machine_has_a_usb_keyboard_on_its_controller()
+    {
+        // 'virt' has no PS/2 keyboard: the console's keys, sent by QMP, reached nothing.
+        var vm = Fixtures.Vm();
+        vm.Architecture = GuestArchitecture.Aarch64;
+        vm.EnableUsbTablet = false;
+        var devices = Fixtures.Values(Fixtures.Build(vm), "-device").ToList();
+
+        Assert.Contains("usb-kbd", devices);
+        Assert.True(devices.IndexOf("qemu-xhci,id=xhci") < devices.IndexOf("usb-kbd"));
+    }
+
+    [Fact]
+    public void A_pc_keeps_its_vga_and_ps2_keyboard()
+    {
+        var args = Fixtures.Build(Fixtures.Vm());
+
+        Assert.NotEqual("none", Fixtures.Value(args, "-vga"));
+        Assert.DoesNotContain("usb-kbd", Fixtures.Values(args, "-device"));
+    }
+
     [Fact]
     public void Secure_boot_asks_the_machine_for_smm()
     {
