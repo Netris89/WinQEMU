@@ -13,6 +13,10 @@ namespace WinQEMU.Core.Services
     /// <param name="InputLocale">Keyboard, from this PC ("040c:0000040c").</param>
     /// <param name="TimeZone">Windows time zone id, from this PC ("Romance Standard Time").</param>
     /// <param name="DriverFolder">virtio-win's folder for this Windows ("w11", "w10").</param>
+    /// <param name="Processor">
+    /// Windows' name for the processor ("amd64", "arm64"): Setup ignores components written for another one, and virtio-win
+    /// keeps each one's drivers apart ("amd64", "ARM64").
+    /// </param>
     public sealed record UnattendedWindows(
         string UserName,
         string Password,
@@ -21,7 +25,11 @@ namespace WinQEMU.Core.Services
         string Locale,
         string InputLocale,
         string TimeZone,
-        string DriverFolder);
+        string DriverFolder,
+        string Processor = "amd64")
+    {
+        public bool IsArm64 => Processor == "arm64";
+    }
 
     /// <summary>
     /// A complete answer file for Windows Setup, as VMware's "installation simplifiée" writes one: the user
@@ -61,14 +69,18 @@ namespace WinQEMU.Core.Services
         private static readonly XNamespace Wcm = "http://schemas.microsoft.com/WMIConfig/2002/State";
 
         /// <summary>The settings for a new machine: language from the ISO, locale, keyboard and time zone from this PC.</summary>
-        public static UnattendedWindows ForHost(string userName, string password, string machineName, string isoPath, string guestOs)
+        public static UnattendedWindows ForHost(string userName, string password, string machineName, string isoPath, string guestOs,
+            Models.GuestArchitecture? architecture = null)
         {
+            // The processor the machine is created for; a former key (windows-11-arm64) carries its own.
+            var processor = architecture ?? Models.GuestOsCatalog.Find(guestOs)?.Architecture;
             var locale = CultureInfo.CurrentCulture.Name;
             var language = IsoFileReader.WindowsLanguage(isoPath) is { } fromIso
                 ? CultureInfo.GetCultureInfo(fromIso).Name
                 : CultureInfo.CurrentUICulture.Name;
             return new UnattendedWindows(userName.Trim(), password, ComputerNameFor(machineName), language, locale,
-                HostInputLocale(), TimeZoneInfo.Local.Id, guestOs == "windows-10" ? "w10" : "w11");
+                HostInputLocale(), TimeZoneInfo.Local.Id, guestOs == "windows-10" ? "w10" : "w11",
+                processor == Models.GuestArchitecture.Aarch64 ? "arm64" : "amd64");
         }
 
         /// <summary>
@@ -148,7 +160,7 @@ namespace WinQEMU.Core.Services
         public static string AnswerFile(UnattendedWindows s)
         {
             XElement Component(string name, params object[] content) => new(Unattend + "component",
-                new XAttribute("name", name), new XAttribute("processorArchitecture", "amd64"),
+                new XAttribute("name", name), new XAttribute("processorArchitecture", s.Processor),
                 new XAttribute("publicKeyToken", "31bf3856ad364e35"), new XAttribute("language", "neutral"),
                 new XAttribute("versionScope", "nonSxS"), content);
             XElement E(string name, params object[] content) => new(Unattend + name, content);
@@ -165,7 +177,7 @@ namespace WinQEMU.Core.Services
                 Component("Microsoft-Windows-PnpCustomizationsWinPE",
                     E("DriverPaths", "DEFGHIJ".Select((letter, i) => Added("PathAndCredentials",
                         new XAttribute(Wcm + "keyValue", (i + 1).ToString(CultureInfo.InvariantCulture)),
-                        E("Path", $@"{letter}:\viostor\{s.DriverFolder}\amd64"))))),
+                        E("Path", $@"{letter}:\viostor\{s.DriverFolder}\{(s.IsArm64 ? "ARM64" : "amd64")}"))))),
                 Component("Microsoft-Windows-Setup",
                     E("RunSynchronous", labConfig.Select((check, i) => Added("RunSynchronousCommand",
                         E("Order", (i + 1).ToString(CultureInfo.InvariantCulture)),
@@ -234,9 +246,33 @@ namespace WinQEMU.Core.Services
                         break
                     }
                 }
-                Start-Process (Join-Path $root 'virtio-win-guest-tools.exe') -ArgumentList '/install', '/quiet', '/norestart' -Wait
+                if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') {
+                    # virtio-win's installer is x64 and would install x64 drivers: the ARM64 ones, by pnputil. The guest
+                    # agent exists for x64 only, which Windows on ARM runs emulated; the port it talks through is the
+                    # ARM64 vioserial driver's.
+                    Get-ChildItem $root -Recurse -Filter *.inf | Where-Object { $_.FullName -match '\\w11\\ARM64\\' } |
+                        ForEach-Object { pnputil.exe /add-driver $_.FullName /install }
+                } else {
+                    Start-Process (Join-Path $root 'virtio-win-guest-tools.exe') -ArgumentList '/install', '/quiet', '/norestart' -Wait
+                }
                 $agent = Join-Path $root 'guest-agent\qemu-ga-x86_64.msi'
-                if (Test-Path $agent) { Start-Process msiexec.exe -ArgumentList '/i', "`"$agent`"", '/qn', '/norestart' -Wait }
+                if ((Test-Path $agent) -and $env:PROCESSOR_ARCHITECTURE -eq 'ARM64') {
+                    # The package registers its VSS provider (an x64 DLL) through rundll32, which is ARM64 here and cannot
+                    # load it: error 1722, the whole package rolled back (1603), no agent. Its files are taken out of it
+                    # and the service made by hand; only the VSS provider (quiescing for snapshots) is missing.
+                    $extracted = "$env:ProgramData\WinQEMU\qga"
+                    Start-Process msiexec.exe -ArgumentList '/a', "`"$agent`"", '/qn', "TARGETDIR=`"$extracted`"" -Wait
+                    $files = Get-ChildItem $extracted -Recurse -Filter qemu-ga.exe | Select-Object -First 1
+                    if ($files) {
+                        Copy-Item $files.DirectoryName "$env:ProgramFiles\Qemu-ga" -Recurse -Force
+                        New-Service QEMU-GA -DisplayName 'QEMU Guest Agent' -StartupType Automatic `
+                            -BinaryPathName "`"$env:ProgramFiles\Qemu-ga\qemu-ga.exe`" -d --retry-path" | Out-Null
+                        Start-Service QEMU-GA
+                    }
+                    Remove-Item $extracted -Recurse -Force -ErrorAction SilentlyContinue
+                } elseif (Test-Path $agent) {
+                    Start-Process msiexec.exe -ArgumentList '/i', "`"$agent`"", '/qn', '/norestart' -Wait
+                }
             } else {
                 Write-Output 'No virtio-win drive: drivers and guest agent not installed.'
             }

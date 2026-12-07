@@ -658,7 +658,7 @@ namespace WinQEMU.ViewModels
         {
             if (_config is null)
                 return;
-            var defaults = VmConfig.DefaultCpuModelFor(_config.GuestOs);
+            var defaults = VmConfig.DefaultCpuModelFor(_config.GuestOs, _config.Architecture);
             var value = CpuModelSpec.WithFlags(_config.CpuModel, CpuModelSpec.EnabledFlags(defaults));
             var options = CpuModelSpec.Options(value);
             var off = CpuModelSpec.Options(defaults).Where(o => o.StartsWith('-') && !options.Contains(o));
@@ -682,7 +682,6 @@ namespace WinQEMU.ViewModels
         public IReadOnlyList<FirmwareType> FirmwareOptions { get; } = Enum.GetValues<FirmwareType>();
         public IReadOnlyList<AcceleratorType> AcceleratorOptions { get; } = Enum.GetValues<AcceleratorType>();
         public IReadOnlyList<GraphicsAdapter> GraphicsOptions { get; } = Enum.GetValues<GraphicsAdapter>();
-        public IReadOnlyList<GuestArchitecture> ArchitectureOptions { get; } = Enum.GetValues<GuestArchitecture>();
 
         private string _platformProblems = string.Empty;
         /// <summary>

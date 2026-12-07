@@ -83,12 +83,7 @@ namespace WinQEMU
                 GraphicsAdapter.None => DialogText.GraphicsNone,
                 _ => graphics.ToString()
             },
-            GuestArchitecture architecture => architecture switch
-            {
-                GuestArchitecture.X86_64 => "x86-64",
-                GuestArchitecture.Aarch64 => "ARM64",
-                _ => architecture.ToString()
-            },
+            GuestArchitecture architecture => GuestArchitectures.Of(architecture).Name,
             null => string.Empty,
             _ => value.ToString() ?? string.Empty
         };

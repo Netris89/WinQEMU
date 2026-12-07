@@ -210,4 +210,5 @@
   <data name="LogCopyDiagnosticsTip" xml:space="preserve"><value>Copie les versions, le processeur de ce PC, QEMU, l'accélération matérielle et le journal de cette machine, prêts à coller dans un rapport de bug. Vos noms d'utilisateur et de PC sont retirés.</value></data>
   <data name="GuestToolsRetype" xml:space="preserve"><value>Retaper la commande</value></data>
   <data name="GuestToolsRetypeTip" xml:space="preserve"><value>Cliquez d'abord dans le terminal de l'invité : WinQEMU y tape de nouveau la commande, si elle est partie ailleurs.</value></data>
+  <data name="PlatformArchitectureFixed" xml:space="preserve"><value>Fixée à la création de la machine : le système installé sur son disque et les réglages de son firmware appartiennent à ce processeur. Pour en utiliser un autre, créez une nouvelle machine.</value></data>
 </root>

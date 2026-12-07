@@ -18,9 +18,11 @@ namespace WinQEMU.Core.Services
 
         private static readonly string[] Checks = { "BypassTPMCheck", "BypassSecureBootCheck", "BypassRAMCheck", "BypassCPUCheck", "BypassStorageCheck" };
 
-        public static string Content
+        public static string Content => ContentFor("amd64");
+
+        /// <param name="processor">Windows' name for the processor ("amd64", "arm64"): Setup ignores a component written for another.</param>
+        public static string ContentFor(string processor)
         {
-            get
             {
                 var commands = string.Concat(Checks.Select((check, index) => $"""
                                 <RunSynchronousCommand wcm:action="add">
@@ -34,7 +36,7 @@ namespace WinQEMU.Core.Services
                     <!-- Written by WinQEMU: lets Windows 11 Setup run without TPM and Secure Boot, which this hypervisor cannot provide. -->
                     <unattend xmlns="urn:schemas-microsoft-com:unattend" xmlns:wcm="http://schemas.microsoft.com/WMIConfig/2002/State">
                         <settings pass="windowsPE">
-                            <component name="Microsoft-Windows-Setup" processorArchitecture="amd64" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS">
+                            <component name="Microsoft-Windows-Setup" processorArchitecture="{processor}" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS">
                                 <RunSynchronous>
                     {commands.TrimEnd()}
                                 </RunSynchronous>
@@ -47,12 +49,13 @@ namespace WinQEMU.Core.Services
         }
 
         /// <summary>Writes the answer file into <paramref name="folder"/>, the folder the setup stick shows.</summary>
-        public static void WriteTo(string folder)
+        public static void WriteTo(string folder, string processor = "amd64")
         {
             Directory.CreateDirectory(folder);
             var path = Path.Combine(folder, FileName);
-            if (!File.Exists(path) || File.ReadAllText(path) != Content)
-                File.WriteAllText(path, Content);
+            var content = ContentFor(processor);
+            if (!File.Exists(path) || File.ReadAllText(path) != content)
+                File.WriteAllText(path, content);
         }
     }
 }

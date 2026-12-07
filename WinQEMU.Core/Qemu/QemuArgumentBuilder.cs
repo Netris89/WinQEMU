@@ -22,12 +22,7 @@ namespace WinQEMU.Core.Qemu
             if (config.Accelerator == AcceleratorType.Tcg)
                 return AcceleratorType.Tcg;
 
-            var guestMatchesHost = config.Architecture switch
-            {
-                GuestArchitecture.X86_64 => RuntimeInformation.OSArchitecture == Architecture.X64,
-                GuestArchitecture.Aarch64 => RuntimeInformation.OSArchitecture == Architecture.Arm64,
-                _ => false
-            };
+            var guestMatchesHost = GuestArchitectures.Of(config.Architecture).Host == RuntimeInformation.OSArchitecture;
 
             if (!guestMatchesHost)
                 return AcceleratorType.Tcg;
@@ -85,14 +80,15 @@ namespace WinQEMU.Core.Qemu
                 problems.Add(string.Format(CultureInfo.CurrentCulture, PlatformText.ValidateUefiMissing, config.Architecture, installation.InstallDirectory));
             }
 
-            // ARM64's 'virt' machine has no BIOS and no IDE/AHCI controller: with the BIOS it showed "Display output is
-            // not active" and nothing else; a SATA or IDE disk stopped QEMU on a missing ide.N bus.
-            if (config.Architecture == GuestArchitecture.Aarch64)
+            // The 'virt' machine has no BIOS and no IDE/AHCI controller: on ARM64 the BIOS showed "Display output is not
+            // active" and nothing else; a SATA or IDE disk stopped QEMU on a missing ide.N bus.
+            if (IsVirtBoard(config))
             {
+                var processor = GuestArchitectures.Of(config.Architecture).Name;
                 if (config.Firmware == FirmwareType.Bios)
-                    problems.Add(PlatformText.ValidateAarch64NeedsUefi);
+                    problems.Add(string.Format(CultureInfo.CurrentCulture, PlatformText.ValidateAarch64NeedsUefi, processor));
                 foreach (var disk in config.Disks.Where(d => d.Bus is DiskBus.Sata or DiskBus.Ide))
-                    problems.Add(string.Format(CultureInfo.CurrentCulture, PlatformText.ValidateAarch64NoSata, disk.Id));
+                    problems.Add(string.Format(CultureInfo.CurrentCulture, PlatformText.ValidateAarch64NoSata, disk.Id, processor));
             }
 
             if (config.Firmware == FirmwareType.UefiSecureBoot
@@ -134,7 +130,7 @@ namespace WinQEMU.Core.Qemu
                 problems.Add(string.Format(CultureInfo.CurrentCulture, PlatformText.ValidateCpuModelWhpx, config.CpuModel));
             }
 
-            if (config.Architecture != GuestArchitecture.Aarch64)
+            if (!IsVirtBoard(config))
             {
                 // q35's ICH9 AHCI controller exposes six ports; SATA/IDE disks and optical drives share them.
                 var ahciPorts = config.Disks.Count(d => d.Bus is DiskBus.Sata or DiskBus.Ide)
@@ -244,7 +240,15 @@ namespace WinQEMU.Core.Qemu
 
             // Empty is the default model, never "max": under WHPX the guest then stalls. Seen with a field
             // the editable CPU box had emptied: a Windows 11 guest hung after "Press any key to boot".
-            var cpuModel = string.IsNullOrWhiteSpace(config.CpuModel) ? VmConfig.DefaultCpuModel : config.CpuModel;
+            var processor = GuestArchitectures.Of(config.Architecture);
+            var cpuModel = string.IsNullOrWhiteSpace(config.CpuModel) ? processor.CpuModel : config.CpuModel;
+            if (!processor.IsPc && IsPcCpuModel(cpuModel))
+            {
+                // Every machine got the PC default, ARM64 ones included, and qemu-system-aarch64 stopped on "unable to
+                // find CPU model 'qemu64'": no ARM64 machine ever started. Those already made keep their descriptor.
+                cpuModel = processor.CpuModel;
+            }
+
             args.Add("-cpu");
             args.Add(accelerator == AcceleratorType.Whpx && config.Architecture == GuestArchitecture.X86_64
                 ? WithConsistentCetState(cpuModel)
@@ -269,10 +273,10 @@ namespace WinQEMU.Core.Qemu
             }
 
             // The USB controller is declared here, before any device that plugs into it: on aarch64
-            // the optical drive is USB mass storage, and it needs its bus to already exist.
-            if (config.EnableUsbTablet || NeedsUsbOpticalDrive(config))
+            // the optical drive is USB mass storage, and it needs its bus to already exist. So is the keyboard there.
+            if (config.EnableUsbTablet || NeedsUsbOpticalDrive(config) || IsVirtBoard(config))
             {
-                if (config.Architecture == GuestArchitecture.Aarch64)
+                if (IsVirtBoard(config))
                 {
                     // 'virt' has no built-in USB; -usb would silently give us nothing.
                     args.Add("-device");
@@ -285,9 +289,20 @@ namespace WinQEMU.Core.Qemu
             }
         }
 
+        /// <summary>A model of the PC's processors (the default, its older forms, or one picked from qemu-system-x86_64's list).</summary>
+        private static bool IsPcCpuModel(string cpuModel)
+        {
+            var name = cpuModel.Split(',')[0].Trim();
+            return name is "qemu64" or "qemu32" or "kvm64" or "kvm32"
+                   || name.StartsWith("x86-64", StringComparison.Ordinal);
+        }
+
+        /// <summary>QEMU's generic 'virt' board rather than a PC: no VGA, PS/2, IDE or AHCI there (ARM, RISC-V, LoongArch).</summary>
+        private static bool IsVirtBoard(VmConfig config) => !GuestArchitectures.Of(config.Architecture).IsPc;
+
         /// <summary>True when this guest's optical drives have to be USB rather than IDE.</summary>
         private static bool NeedsUsbOpticalDrive(VmConfig config) =>
-            config.Architecture == GuestArchitecture.Aarch64
+            IsVirtBoard(config)
             && (!string.IsNullOrWhiteSpace(config.IsoPath) || !string.IsNullOrWhiteSpace(config.SecondaryIsoPath));
 
         /// <summary>
@@ -359,9 +374,9 @@ namespace WinQEMU.Core.Qemu
 
         private static string ResolveMachineType(VmConfig config)
         {
-            if (config.Architecture == GuestArchitecture.Aarch64)
+            if (IsVirtBoard(config))
             {
-                // There is no q35 on ARM; 'virt' is the only generally useful machine.
+                // There is no q35 off the PC; 'virt' is the only generally useful machine (ARM, RISC-V, LoongArch).
                 return string.IsNullOrWhiteSpace(config.MachineType) || config.MachineType is "q35" or "pc"
                     ? "virt"
                     : config.MachineType;
@@ -376,12 +391,7 @@ namespace WinQEMU.Core.Qemu
                 return;
 
             var secureBoot = config.Firmware == FirmwareType.UefiSecureBoot;
-            var code = config.Architecture switch
-            {
-                GuestArchitecture.X86_64 => secureBoot ? installation.UefiCodeX64SecureBoot : installation.UefiCodeX64,
-                GuestArchitecture.Aarch64 => installation.UefiCodeAarch64,
-                _ => null
-            };
+            var code = installation.UefiCodeFor(config.Architecture, secureBoot);
 
             if (code is null)
                 throw new QemuNotAvailableException(string.Format(CultureInfo.CurrentCulture, PlatformText.FirmwareNoUefiImage, config.Architecture));
@@ -591,7 +601,7 @@ namespace WinQEMU.Core.Qemu
             // driver disc is needed. An empty tray costs one AHCI port and is invisible to the boot
             // manager, since only a drive holding something is given a bootindex.
             // Not on aarch64: there the drive is usb-storage, which refuses to start without media.
-            var alwaysPresent = driveId == PrimaryCdId && config.Architecture != GuestArchitecture.Aarch64;
+            var alwaysPresent = driveId == PrimaryCdId && !IsVirtBoard(config);
 
             if (!hasMedium && !alwaysPresent)
                 return;
@@ -603,7 +613,7 @@ namespace WinQEMU.Core.Qemu
             args.Add(drive.ToString());
 
             var device = new StringBuilder();
-            if (config.Architecture == GuestArchitecture.Aarch64)
+            if (IsVirtBoard(config))
             {
                 // The 'virt' machine has no IDE/AHCI controller at all; USB mass storage is the
                 // portable way to present removable media there.
@@ -692,15 +702,43 @@ namespace WinQEMU.Core.Qemu
             // outcome. Closing the console powers the VM off, and the session reports that normally.
             args.Add(config.Graphics == GraphicsAdapter.None ? "none" : "sdl,gl=off");
 
-            args.Add("-vga");
-            args.Add(config.Graphics switch
+            if (IsVirtBoard(config))
             {
-                GraphicsAdapter.VirtioVga => "virtio",
-                GraphicsAdapter.Std => "std",
-                GraphicsAdapter.Qxl => "qxl",
-                GraphicsAdapter.Vmware => "vmware",
-                _ => "none"
-            });
+                // ARM has no VGA: "-vga virtio" stopped qemu-system-aarch64 on "Virtio VGA not available", and std, qxl
+                // and vmware are PC cards. virtio-gpu is what ARM64 firmware and guests drive; ramfb, a plain framebuffer
+                // the firmware knows, stands for "standard".
+                args.Add("-vga");
+                args.Add("none");
+                if (config.Graphics != GraphicsAdapter.None)
+                {
+                    args.Add("-device");
+                    // Windows has no virtio-gpu driver: its basic display driver keeps drawing into the firmware's
+                    // framebuffer, which virtio-gpu only shows when told to, so the screen froze at the boot logo.
+                    // ramfb is memory QEMU reads by itself.
+                    var windows = GuestOsCatalog.Find(config.GuestOs)?.Family == "Windows";
+                    args.Add(config.Graphics == GraphicsAdapter.Std || windows ? "ramfb" : "virtio-gpu-pci");
+                }
+            }
+            else
+            {
+                args.Add("-vga");
+                args.Add(config.Graphics switch
+                {
+                    GraphicsAdapter.VirtioVga => "virtio",
+                    GraphicsAdapter.Std => "std",
+                    GraphicsAdapter.Qxl => "qxl",
+                    GraphicsAdapter.Vmware => "vmware",
+                    _ => "none"
+                });
+            }
+
+            if (IsVirtBoard(config))
+            {
+                // 'virt' has no PS/2 keyboard, and the console types through QMP into whatever keyboard the machine has:
+                // without this one, keys went nowhere. The controller was declared with the platform.
+                args.Add("-device");
+                args.Add("usb-kbd");
+            }
 
             if (config.EnableUsbTablet)
             {
@@ -799,9 +837,10 @@ namespace WinQEMU.Core.Qemu
         /// no harm once Windows is installed, which never looks for the file again.
         /// </summary>
         public static bool NeedsWindowsSetupStick(VmConfig config) =>
-            (config.GuestOs == "windows-11" || config.UnattendedSetup != UnattendedSetupState.None)
+            (config.GuestOs is "windows-11" or "windows-11-arm64" || config.UnattendedSetup != UnattendedSetupState.None)
             && config.BootFromIso && !string.IsNullOrWhiteSpace(config.IsoPath)
-            && config.Architecture == GuestArchitecture.X86_64;
+            && (config.Architecture == GuestArchitecture.X86_64
+                || (config.Architecture == GuestArchitecture.Aarch64 && GuestOsCatalog.Find(config.GuestOs)?.Family == "Windows"));
 
         /// <summary>
         /// Whether the first start of an unattended Linux installation is due: QEMU then boots the ISO's own

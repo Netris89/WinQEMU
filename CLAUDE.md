@@ -225,7 +225,49 @@ Installer ne met à jour que vers plus haut.
   était effacée).
 - Dossier affiché = dossier créé (`VmLibrary.FolderFor` : nom en ASCII, numéroté s'il est pris ; l'assistant montrait
   « Débian » quand « Debian (2) » était créé). Création ratée (qemu-img, ISO sans installateur) : dossier supprimé.
-- ARM64 : BIOS et disques SATA/IDE refusés par `Validate` (écran vide, ou QEMU arrêté faute de bus `ide.N`).
+- **Six processeurs** (`Models.GuestArchitectures`, 07/12/2026, demandé par la PR 7 de Netris89) : ceux pour lesquels QEMU
+  fournit un firmware UEFI edk2 et une machine que WinQEMU sait remplir. x86-64 et x86 i386 (q35 ; `qemu-system-i386` n'a
+  pas WHPX dans ce build : toujours émulé), ARM64, ARMv7, RISC-V 64, LoongArch64 (carte `virt`). La table donne binaire,
+  machine, modèle de processeur, firmware et magasin de variables, hôte natif ; détection (`QemuInstallation.UefiCode`,
+  `UefiVarsTemplates`), validation, ligne de commande et profils (« Linux ARMv7 »…) la lisent. Écartés : ppc64, ppc,
+  sparc64, s390x (autres firmwares et machines : SLOF, OpenBIOS, CCW sans écran), et les cartes de microcontrôleurs.
+  Une nouvelle valeur de `GuestArchitecture` se met **à la fin** (écrite par son nom dans les descripteurs).
+- ARM64 et les autres cartes `virt` : BIOS et disques SATA/IDE refusés par `Validate` (écran vide, ou QEMU arrêté faute de
+  bus `ide.N`). **Aucune machine ARM64 n'avait jamais démarré** (vu par Netris89) : elle recevait le modèle de processeur du
+  PC (« unable to find CPU model 'qemu64' ») et `-vga virtio` (« Virtio VGA not available »). Désormais le modèle de son
+  processeur (un modèle de PC déjà enregistré est remplacé à la construction), `-vga none` et `virtio-gpu-pci` (`ramfb`
+  pour « standard »), et un `usb-kbd` : `virt` n'a pas de clavier PS/2, et les touches de la console, envoyées par QMP,
+  n'arrivaient nulle part. **Vérifié dans l'app sur les cinq nouveaux** avec les ISO Alpine 3.25 (`E:\ISO`, machines
+  `E:\VMs\Alpine …`) : firmware, noyau et invite de connexion (2 à 5 min sous TCG), image à la taille du panneau, `root`
+  tapé par `input-send-event` (scancodes, comme la console) et session ouverte ; ARM64 avec le modèle de PC enregistré.
+  Souris (`usb-tablet`) non essayée : pas de bureau dans ces ISO.
+- **Windows 11 ARM64** (profil `windows-11-arm64`, 07/12/2026) : `neoverse-n1` (Windows veut les atomiques ARMv8.1, absents
+  de cortex-a72), disque **NVMe** (pilote fourni par Windows), carte virtio, **`ramfb` pour tout Windows sur `virt`** (pas de
+  pilote virtio-gpu : l'affichage de base dessine dans un tampon que virtio-gpu ne montre que sur demande). Installation
+  automatique : composants `processorArchitecture="arm64"` (Setup ignore ceux d'une autre architecture : contrôle matériel
+  non levé), pilotes WinPE `…\w11\ARM64`, et à la première session les pilotes ARM64 par `pnputil` (l'installateur des
+  outils virtio-win est x64 et poserait des pilotes x64). **L'agent n'existe qu'en x64**, que Windows ARM émule ; son MSI
+  enregistre sa DLL VSS x64 par `rundll32`, ARM64 ici, qui ne la charge pas : erreur 1722, tout annulé (1603). Le script
+  extrait le MSI (`msiexec /a`) et crée le service `QEMU-GA` lui-même (sans fournisseur VSS). **Vérifié de bout en bout**
+  (ISO 26300 en-us, `E:\VMs\Windows 11 ARM`, TCG) : copie des fichiers en 55 min sans question, OOBE, compte, pilotes,
+  agent (posé à la main comme le fait le script corrigé, script lui-même non rejoué), fichiers de réponses supprimés. **Mais sous TCG l'OOBE dépasse son chien de garde** (« OOBE Monitor timer expired
+  for event: 103 », `Panther\UnattendGC\setupact.log`) : Windows le déclare en échec, redémarre sur « Why did my PC
+  restart? » (Next le relance, qui passe) et **efface l'ouverture de session automatique** : la session a été ouverte à la
+  main. D'où l'agent d'une installation attendu tant que la machine tourne (`PrepareGuestDisplayAsync` abandonnait après
+  ~26 min, et la machine restait « en installation »). Non fait : « Installer les outils invités » d'un Windows ARM déjà
+  installé (insère l'ISO, l'utilisateur lancerait l'installateur x64).
+- **Système et processeur séparés** (stratégie validée avec l'utilisateur le 07/12/2026, en réponse à la PR 7 de Netris89) :
+  un profil par couple système × processeur. `GuestOsCatalog.Systems` (chacun sur x86-64), `Variants` (les autres
+  processeurs, faits par `On` : UEFI, virtio et modèle du processeur sur une carte `virt`), niveau `GuestOsSupport` :
+  **Validé** (vu marcher ici : Alpine sur les cinq, Windows 11 ARM64) ou **Expérimental** (l'éditeur publie un installateur,
+  rien d'essayé) ; un couple absent n'est pas proposé, pas d'« incompatible ». `VmConfig.GuestOs` garde la clé du système,
+  `Architecture` le processeur, `Find(clé, architecture)` donne le profil d'une machine. **Anciennes clés**
+  (`windows-11-arm64`, `linux-arm64`…) : alias de leur couple, les descripteurs ne changent pas. Installation automatique
+  seulement sur un couple validé. Garde-fou : chaque couple construit une machine que `Validate` accepte
+  (`GuestOsCatalogTests`). **L'architecture n'est plus modifiable dans Matériel** (affichée seulement : le système installé
+  et `firmware-vars.fd` appartiennent au processeur de création). Reste à faire : la liste Processeur de l'assistant
+  (après le système, filtrée par `ArchitecturesOf`, avertissement d'émulation par `ResolveAccelerator`), avec Netris89 ;
+  `Profiles` liste d'ici là les systèmes et les anciennes clés.
 - Détection de QEMU : un dossier dont `qemu-system --version` ne répond pas est écarté (il masquait un QEMU valide plus
   loin), et un dossier choisi dans les Paramètres qui n'existe plus est dit.
 - **QEMU dont une DLL manque** (issue 5, 02/12/2026 : installateur weilnetz du 01/12/2026, QEMU 11.1.90) : son `SDL2.dll`
@@ -985,7 +1027,15 @@ Fedora) : image 1966 × 1524 et fichier (`FileDrop`) du même PNG, menu volant a
   Ubuntu… », tenu à jour) qui place WinQEMU sur l'écran « ces applications empêchent l'arrêt » ; les invités reçoivent
   le bouton d'alimentation, et WinQEMU quitte une fois tous arrêtés, ce qui laisse Windows continuer. Annulé
   (`WM_ENDSESSION` faux), WinQEMU reste ; les invités déjà priés s'arrêtent quand même. Vérifié en envoyant ces
-  messages à la fenêtre (Ubuntu éteint par lui-même, code 0, puis WinQEMU fermé) ; pas sur un vrai arrêt de Windows.
+  messages à la fenêtre (Ubuntu éteint par lui-même, code 0, puis WinQEMU fermé). **Sur un vrai redémarrage, l'invité
+  était coupé** (06/12/2026) : Windows passe les processus l'un après l'autre et s'arrête au premier qui refuse ; QEMU,
+  programme console, répond à son tour (`CTRL_SHUTDOWN_EVENT`) en éteignant l'invité aussitôt, et tous avaient le rang par
+  défaut (0x280). QEMU passé avant WinQEMU, l'invité était coupé, WinQEMU ne voyait plus de machine, se fermait, et Windows
+  continuait (refus au journal, session fermée 1,4 s après). Des messages simulés, envoyés à WinQEMU seul, ne le montrent
+  pas. **WinQEMU prend le rang 0x3FF** (`Program.AskedBeforeQemuAtShutdown`), consulté avant tout QEMU. Vérifié par un vrai
+  redémarrage (07/12/2026, Ubuntu en marche) : refus à 09:23:09.5, `guest-shutdown` dans l'invité 0,1 s après, journal
+  arrêté proprement 4 s plus tard, WinQEMU fermé. Pour essayer : `shutdown /r /t 0` ou le menu Démarrer, jamais
+  `/t N` avec N > 0 (qui force la fermeture des applications).
 - **Tout arrêter (quitter, arrêt de Windows) : relancé jusqu'au bout** (`MainViewModel.KeepShuttingDownAllAsync`, relecture du
   13/11/2026). Seules les machines en marche étaient priées, mais toutes les vivantes attendues : une machine en cours de
   démarrage, ou dont l'invité avait ignoré le bouton (Debian qui démarre), faisait attendre Windows jusqu'à ce que

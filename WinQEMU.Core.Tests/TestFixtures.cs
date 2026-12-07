@@ -22,7 +22,11 @@ internal static class Fixtures
             ? new Dictionary<GuestArchitecture, string>
             {
                 [GuestArchitecture.X86_64] = @"C:\qemu\qemu-system-x86_64.exe",
-                [GuestArchitecture.Aarch64] = @"C:\qemu\qemu-system-aarch64.exe"
+                [GuestArchitecture.Aarch64] = @"C:\qemu\qemu-system-aarch64.exe",
+                [GuestArchitecture.I386] = @"C:\qemu\qemu-system-i386.exe",
+                [GuestArchitecture.Arm] = @"C:\qemu\qemu-system-arm.exe",
+                [GuestArchitecture.Riscv64] = @"C:\qemu\qemu-system-riscv64.exe",
+                [GuestArchitecture.Loongarch64] = @"C:\qemu\qemu-system-loongarch64.exe"
             }
             : new Dictionary<GuestArchitecture, string>
             {
@@ -31,11 +35,13 @@ internal static class Fixtures
         QemuImgPath = @"C:\qemu\qemu-img.exe",
         Version = "11.1.0",
         SupportsWhpx = supportsWhpx,
-        UefiCodeX64 = hasUefiX64 ? @"C:\qemu\share\edk2-x86_64-code.fd" : null,
+        UefiCode = GuestArchitectures.All
+            .Where(info => hasUefiX64 || info.Architecture != GuestArchitecture.X86_64)
+            .ToDictionary(info => info.Architecture, info => @"C:\qemu\share\" + info.UefiCode[0]),
         UefiCodeX64SecureBoot = hasSecureBoot ? @"C:\qemu\share\edk2-x86_64-secure-code.fd" : null,
-        UefiVarsTemplateX64 = hasUefiX64 ? @"C:\qemu\share\edk2-i386-vars.fd" : null,
-        UefiCodeAarch64 = @"C:\qemu\share\edk2-aarch64-code.fd",
-        UefiVarsTemplateAarch64 = @"C:\qemu\share\edk2-arm-vars.fd"
+        UefiVarsTemplates = GuestArchitectures.All
+            .Where(info => hasUefiX64 || info.Architecture != GuestArchitecture.X86_64)
+            .ToDictionary(info => info.Architecture, info => @"C:\qemu\share\" + info.UefiVars[0])
     };
 
     /// <summary>A minimal machine: one virtio disk, no ISO, no network.</summary>

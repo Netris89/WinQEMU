@@ -10,10 +10,19 @@ namespace WinQEMU.Core.Models
         Error
     }
 
+    /// <summary>
+    /// The guest processors WinQEMU runs: those QEMU ships UEFI firmware for (edk2), on a machine WinQEMU knows how to
+    /// fill (q35, or 'virt'). Written by name in the descriptors: new ones go at the end. What each needs is in
+    /// <see cref="GuestArchitectures"/>.
+    /// </summary>
     public enum GuestArchitecture
     {
         X86_64,
-        Aarch64
+        Aarch64,
+        I386,
+        Arm,
+        Riscv64,
+        Loongarch64
     }
 
     public enum FirmwareType

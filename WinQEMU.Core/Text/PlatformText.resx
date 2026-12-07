@@ -125,8 +125,8 @@
   <data name="ValidatePortForwardAddress" xml:space="preserve"><value>Port forward: "{0}" is not an IPv4 address (0.0.0.0 for the network, 127.0.0.1 or empty for this PC only).</value></data>
   <data name="LocatorFolderMissing" xml:space="preserve"><value>This folder no longer exists.</value></data>
   <data name="LocatorDoesNotRun" xml:space="preserve"><value>QEMU is there but does not run (qemu-system --version gave no version): a file of the installation may be missing.</value></data>
-  <data name="ValidateAarch64NeedsUefi" xml:space="preserve"><value>An ARM64 machine starts with UEFI only: choose UEFI as its firmware.</value></data>
-  <data name="ValidateAarch64NoSata" xml:space="preserve"><value>Disk {0}: an ARM64 machine has no SATA or IDE controller; choose VirtIO or NVMe.</value></data>
+  <data name="ValidateAarch64NeedsUefi" xml:space="preserve"><value>A machine with a {0} processor starts with UEFI only: choose UEFI as its firmware.</value></data>
+  <data name="ValidateAarch64NoSata" xml:space="preserve"><value>Disk {0}: a machine with a {1} processor has no SATA or IDE controller; choose VirtIO or NVMe.</value></data>
   <data name="LocatorBlockedByAppControl" xml:space="preserve"><value>QEMU is installed here, but Windows refuses to run it: Smart App Control (or an application control policy) blocks its files, which are not signed by a publisher Windows recognises.</value></data>
   <data name="SessionBlockedByAppControl" xml:space="preserve"><value>Windows refused to run QEMU: Smart App Control (or an application control policy) blocked one of its files. No virtual machine can start while it does.</value></data>
   <data name="QemuImgBlockedByAppControl" xml:space="preserve"><value>Windows refused to run qemu-img: Smart App Control (or an application control policy) blocked one of its files.</value></data>
